@@ -149,6 +149,13 @@ export function parseJson<T>(text: string): T | null {
   }
 }
 
+/** One key per task kind per time slot, shared by the scheduler, the CEO and every agent that asks for the same job,
+ * so the same work is never queued twice (hourly kinds use the hour as the slot, everything else the day). */
+export function onceKey(kind: string, now = new Date()): string {
+  const date = jerusalemDateKey(now);
+  return kind === "qa.synthetic_checks" ? `once:${kind}:${date}T${String(jerusalemHour(now)).padStart(2, "0")}` : `once:${kind}:${date}`;
+}
+
 export function jerusalemDateKey(d = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(d);
 }

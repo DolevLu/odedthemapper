@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { notifyAdmins } from "@/lib/adminAlerts";
-import { agentLlm, createTask, jerusalemDateKey, logEvent, parseJson, recall, remember } from "@/lib/agents/core";
+import { agentLlm, createTask, jerusalemDateKey, logEvent, onceKey, parseJson, recall, remember } from "@/lib/agents/core";
 import { getFunnel, getGoalProgress } from "@/lib/agents/metrics";
 import { baseUrl, runSeoAudit, runSyntheticChecks } from "@/lib/agents/siteChecks";
 import { runWeeklyReviews } from "@/lib/agents/reviews";
@@ -34,7 +34,7 @@ const funnelReport: Handler = async ({ taskId }) => {
   const snapshot = { last24h: d1, last7d: d7, goals };
   await remember("org", "fact", "funnel_snapshot", snapshot, `task:${taskId}`, 95);
   await logEvent("growth", "observation", `Funnel 7d: ${d7.visitors} visitors, ${d7.registrations} registrations, ${d7.checkouts} checkouts, ${d7.purchases} purchases (${(d7.revenueCents / 100).toFixed(0)} ILS)`, { conversion: d7.conversion, gaps }, { taskId });
-  for (const g of goals) await logEvent("growth", "observation", `Goal ${g.label}: ${g.sales}/${g.target} sales, ${g.daysLeft} days left, needed pace ${g.neededPerWeek ?? "n/a"}/week, ${g.onTrack ? "on track" : "behind"}`, undefined, { taskId });
+  for (const g of goals.filter((x) => x.state !== "upcoming")) await logEvent("growth", "observation", `Goal ${g.label}: ${g.sales}/${g.target} sales, ${g.daysLeft} days left, needed pace ${g.neededPerWeek ?? "n/a"}/week, ${g.state === "ended" ? (g.sales >= g.target ? "met" : "missed") : g.onTrack ? "on pace" : "behind pace"}`, undefined, { taskId });
   return { ok: true, summary: "Funnel and goal snapshot saved", result: { d1, d7, goals, gaps } };
 };
 
@@ -48,7 +48,7 @@ const leakAnalysis: Handler = async ({ taskId }) => {
   else if ((c.checkoutToPurchase ?? 100) < 40 && f.checkouts >= 5) leak = { stage: "checkout to purchase", to: "qa", kind: "qa.synthetic_checks", why: `Only ${pct(c.checkoutToPurchase)} of checkouts become purchases: verify the payment page` };
   else if (f.visitors >= 50) leak = { stage: "register to checkout", to: "uiux", kind: "uiux.conversion_review", why: `Registration to checkout is ${pct(c.registerToCheckout)}` };
   if (!leak) return { ok: true, summary: "Not enough data to identify a leak", result: f };
-  const t = await createTask({ agentKey: leak.to, kind: leak.kind, title: `Growth finding: ${leak.stage}`, description: leak.why, dedupeKey: `leak:${leak.stage}:${day()}`, createdBy: "growth", scores: { sales: 9, revenue: 8, urgency: 7, effort: 4 } });
+  const t = await createTask({ agentKey: leak.to, kind: leak.kind, title: `Growth finding: ${leak.stage}`, description: leak.why, dedupeKey: onceKey(leak.kind), createdBy: "growth", scores: { sales: 9, revenue: 8, urgency: 7, effort: 4 } });
   if (t.created) await logEvent("growth", "handoff", `Leak found at "${leak.stage}": opened a task for ${leak.to}`, leak.why, { taskId, toAgent: leak.to });
   await remember("growth", "insight", `leak:${leak.stage}`, leak.why, `task:${taskId}`, 70);
   return { ok: true, summary: `Leak at ${leak.stage}`, result: leak };
@@ -58,10 +58,10 @@ const leakAnalysis: Handler = async ({ taskId }) => {
 const dailyReview: Handler = async ({ taskId }) => {
   const now = new Date();
   const [f7, goals] = await Promise.all([getFunnel(new Date(now.getTime() - 7 * 86400000), now), getGoalProgress(now)]);
-  const behind = goals.filter((g) => !g.onTrack);
+  const behind = goals.filter((g) => g.state === "active" && !g.onTrack);
   const decisions: string[] = [];
   const open = async (to: AgentKey, kind: string, title: string, why: string, sales: number, urgency: number) => {
-    const r = await createTask({ agentKey: to, kind, title, description: why, dedupeKey: `ceo:${kind}:${day()}`, createdBy: "ceo", scores: { sales, revenue: sales - 1, urgency, effort: 4 } });
+    const r = await createTask({ agentKey: to, kind, title, description: why, dedupeKey: onceKey(kind), createdBy: "ceo", scores: { sales, revenue: sales - 1, urgency, effort: 4 } });
     if (r.created) {
       await logEvent("ceo", "handoff", `Opened "${title}" for ${to}`, why, { taskId, toAgent: to });
       decisions.push(`${to}: ${title}`);

@@ -20,11 +20,12 @@ export type AgentDefinition = {
 
 /** Company-wide sales goals (from the founding spec). Week 1 starts on COMPANY_START. */
 export const COMPANY_START = new Date("2026-11-28T00:00:00+02:00");
+/** Each goal is the number of sales made DURING its own window (day offsets from COMPANY_START). */
 export const SALES_GOALS = [
-  { key: "week1", label: "Week 1", days: 7, target: 10 },
-  { key: "month1", label: "Month 1", days: 30, target: 30 },
-  { key: "month2", label: "Month 2", days: 60, target: 100 },
-  { key: "month3", label: "Month 3", days: 90, target: 500 },
+  { key: "week1", label: "Week 1", startDay: 0, endDay: 7, target: 10 },
+  { key: "month1", label: "Month 1", startDay: 0, endDay: 30, target: 30 },
+  { key: "month2", label: "Month 2", startDay: 30, endDay: 60, target: 100 },
+  { key: "month3", label: "Month 3", startDay: 60, endDay: 90, target: 500 },
 ] as const;
 
 const COMPANY_CONTEXT = `Company: Travi, an Israeli trip-planning product (website, Android app). Each country is a one-time purchase of ILS 49, access forever, the AI features are capped at 3 uses per country. Visitors see only the landing page; the platform opens after purchase. Brand: white background, black text, purple accents. Audience: Hebrew speaking travelers (English version exists). Goal above everything: sales. Rules: never invent data, partners, reviews, or results; never claim something was published or done unless verified; no spam; follow platform rules; no spending money.`;

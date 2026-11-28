@@ -11,7 +11,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!allowed) redirect("/");
 
   return (
-    <div className="flex min-h-screen flex-1 flex-col bg-[#f7f5f0]">
+    <div className="flex min-h-screen flex-1 flex-col bg-white">
       <header className="flex items-center justify-between border-b border-black/10 bg-white px-6 py-4">
         <Link href="/admin" className="text-lg font-bold">
           פאנל ניהול - טראבי
@@ -19,6 +19,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <nav className="flex gap-4 text-sm">
           <Link href="/admin" className="opacity-70 hover:opacity-100">
             לוח בקרה
+          </Link>
+          <Link href="/admin/command-center" className="font-bold text-[#6D28D9]">
+            Command Center
           </Link>
           <Link href="/admin/destinations" className="opacity-70 hover:opacity-100">
             יעדים

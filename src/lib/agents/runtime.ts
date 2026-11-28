@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { createTask, jerusalemDateKey, jerusalemHour, jerusalemWeekday, logEvent } from "@/lib/agents/core";
+import { createTask, jerusalemHour, jerusalemWeekday, logEvent, onceKey } from "@/lib/agents/core";
 import { HANDLERS } from "@/lib/agents/handlers";
 import { syncAgentDefs, type AgentKey } from "@/lib/agents/registry";
 import { weekStart } from "@/lib/agents/metrics";
@@ -26,15 +26,14 @@ const SCHEDULE: Sched[] = [
 ];
 
 export async function ensureScheduledTasks(now = new Date()): Promise<number> {
-  const date = jerusalemDateKey(now);
   const hour = jerusalemHour(now);
   const wd = jerusalemWeekday(now);
   let created = 0;
   for (const s of SCHEDULE) {
     if (s.afterHour != null && hour < s.afterHour) continue;
     if (s.every === "weekday" && !s.days?.includes(wd)) continue;
-    const slot = s.every === "hour" ? `${date}T${String(hour).padStart(2, "0")}` : s.every === "week" ? weekStart(now).toISOString().slice(0, 10) : date;
-    const r = await createTask({ agentKey: s.agent, kind: s.kind, title: s.title, dedupeKey: `sched:${s.kind}:${slot}`, createdBy: "system", scores: s.scores });
+    const dedupeKey = s.every === "week" ? `once:${s.kind}:${weekStart(now).toISOString().slice(0, 10)}` : onceKey(s.kind, now);
+    const r = await createTask({ agentKey: s.agent, kind: s.kind, title: s.title, dedupeKey, createdBy: "system", scores: s.scores });
     if (r.created) created++;
   }
   return created;

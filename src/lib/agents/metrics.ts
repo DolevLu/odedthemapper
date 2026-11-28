@@ -77,20 +77,23 @@ export async function getFunnel(from: Date, to: Date = new Date()): Promise<Funn
   };
 }
 
-export type GoalProgress = { key: string; label: string; target: number; sales: number; daysLeft: number; neededPerWeek: number | null; onTrack: boolean };
+export type GoalProgress = { key: string; label: string; target: number; sales: number; daysLeft: number; neededPerWeek: number | null; onTrack: boolean; state: "upcoming" | "active" | "ended" };
 
 /** Sales since COMPANY_START against each goal window. The spec's week-1 target (10) is faster than the month-1 pace
  * (30 per ~4.3 weeks, about 7 per week), so after week 1 the required pace is recomputed from the remaining gap. */
 export async function getGoalProgress(now = new Date()): Promise<GoalProgress[]> {
   const out: GoalProgress[] = [];
   for (const g of SALES_GOALS) {
-    const end = new Date(COMPANY_START.getTime() + g.days * 86400000);
-    const f = await getFunnel(COMPANY_START, now < end ? now : end);
+    const from = new Date(COMPANY_START.getTime() + g.startDay * 86400000);
+    const end = new Date(COMPANY_START.getTime() + g.endDay * 86400000);
+    const state = now < from ? "upcoming" : now >= end ? "ended" : "active";
+    const f = state === "upcoming" ? null : await getFunnel(from, state === "ended" ? end : now);
+    const sales = f?.purchases ?? 0;
     const daysLeft = Math.max(0, Math.ceil((end.getTime() - now.getTime()) / 86400000));
-    const gap = Math.max(0, g.target - f.purchases);
-    const neededPerWeek = daysLeft > 0 ? Math.round((gap / (daysLeft / 7)) * 10) / 10 : null;
-    const elapsedFrac = Math.min(1, (now.getTime() - COMPANY_START.getTime()) / (g.days * 86400000));
-    out.push({ key: g.key, label: g.label, target: g.target, sales: f.purchases, daysLeft, neededPerWeek, onTrack: f.purchases >= Math.floor(g.target * elapsedFrac) });
+    const gap = Math.max(0, g.target - sales);
+    const neededPerWeek = state === "active" && daysLeft > 0 ? Math.round((gap / (daysLeft / 7)) * 10) / 10 : null;
+    const frac = state === "active" ? (now.getTime() - from.getTime()) / (end.getTime() - from.getTime()) : state === "ended" ? 1 : 0;
+    out.push({ key: g.key, label: g.label, target: g.target, sales, daysLeft, neededPerWeek, onTrack: state === "upcoming" ? true : sales >= Math.floor(g.target * frac), state });
   }
   return out;
 }

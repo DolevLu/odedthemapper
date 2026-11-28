@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { AGENTS, type AgentKey } from "@/lib/agents/registry";
+import { AGENTS, COMPANY_START, type AgentKey } from "@/lib/agents/registry";
 import { getFunnel, getGoalProgress, weekStart } from "@/lib/agents/metrics";
 
 /** Weekly performance review per agent. Score 0..100 with the spec's weights:
@@ -7,6 +7,10 @@ import { getFunnel, getGoalProgress, weekStart } from "@/lib/agents/metrics";
  * A component that cannot be measured honestly is null and the remaining weights are re-normalised. Tasks that are
  * blocked by a missing integration or permission are excluded (the agent is not measured on what it cannot control).
  * With too little data the review says NoData instead of inventing a score. */
+
+/** No score before the team has had a fair chance: the first WARMUP_DAYS days after COMPANY_START (or after the first
+ * task of an agent) are reported as NoData, never as Critical. */
+export const WARMUP_DAYS = 7;
 
 const WEIGHTS = { business: 35, goals: 25, quality: 15, initiative: 15, collaboration: 10 } as const;
 
@@ -58,7 +62,7 @@ export async function reviewAgent(agentKey: AgentKey, from: Date, to: Date) {
   const funnel = await getFunnel(from, to);
   if (agentKey === "ceo") {
     const goals = await getGoalProgress(to);
-    const g = goals[0];
+    const g = goals.find((x) => x.state === "active") ?? goals[0];
     c.business = { value: Math.min(100, Math.round((g.sales / g.target) * 100)), note: `${g.sales}/${g.target} sales toward ${g.label}` };
   } else if (agentKey === "qa") {
     const rows = await prisma.bugReport.count({ where: { severity: "critical", status: { in: ["open", "fixing"] } } });
@@ -80,10 +84,14 @@ export async function reviewAgent(agentKey: AgentKey, from: Date, to: Date) {
       totalW += WEIGHTS[k];
     }
   });
-  const enoughData = actionable.length > 0 && totalW >= 40;
+  const firstTask = await prisma.agentTask.findFirst({ where: { agentKey }, orderBy: { createdAt: "asc" }, select: { createdAt: true } });
+  const ageDays = (to.getTime() - Math.max(COMPANY_START.getTime(), firstTask?.createdAt.getTime() ?? to.getTime())) / 86400000;
+  const warm = ageDays >= WARMUP_DAYS;
+  const enoughData = warm && actionable.length >= 3 && totalW >= 40;
   const score = enoughData ? Math.round(weighted / totalW) : null;
   const status = score == null ? "NoData" : statusFor(score);
   const recs: string[] = [];
+  if (!warm) recs.push(`Warm-up: scoring starts after ${WARMUP_DAYS} days of operation (${Math.max(0, Math.floor(ageDays))} so far)`);
   if (score != null) {
     if ((c.goals.value ?? 100) < 60) recs.push("Complete more of the planned tasks or split tasks that keep failing");
     if ((c.initiative.value ?? 100) < 40) recs.push("Open more self-directed work: experiments and insights");
