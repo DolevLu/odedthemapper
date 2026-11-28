@@ -5,6 +5,7 @@ import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { stampUserAttribution } from "@/lib/agents/attribution";
 import { notifyAdmins } from "@/lib/adminAlerts";
 
 // Google Sign-In is only registered once real credentials are supplied —
@@ -60,6 +61,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
   // admins itself instead of relying on this event.
   events: {
     async createUser({ user }) {
+      if (user.id) await stampUserAttribution(user.id);
       await notifyAdmins({ title: "👤 חשבון חדש", body: `${user.name ?? user.email} נרשם/ה לטראבי (Google)`, url: "/admin/users" });
     },
   },

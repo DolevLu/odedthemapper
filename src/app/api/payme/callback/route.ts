@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { awardReferralCreditIfEligible } from "@/lib/referral";
 import { notifyAdmins } from "@/lib/adminAlerts";
+import { trackServerEvent } from "@/lib/agents/attribution";
 import { resolvePlan, formatIls } from "@/lib/plans";
 
 /**
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
         data: { status: "active", paidAt: new Date(), ...paymeRefs },
       });
       await awardReferralCreditIfEligible(subscription.userId);
+      await trackServerEvent("purchase", subscription.userId, "/api/payme/callback", { source: subscription.attrSource, campaign: subscription.attrCampaign });
       const planName = resolvePlan(subscription.planKey)?.name ?? "מנוי טראבי";
       await notifyAdmins({
         title: "💰 רכישה חדשה",

@@ -17,54 +17,56 @@ datasource db {
 // ---------- Destinations & content ----------
 
 model Destination {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  name        String
-  tagline     String?
-  status      String   @default("draft") // draft | preview | live
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  name         String
+  tagline      String?
+  status       String   @default("draft") // draft | preview | live
   // Separate from `status` — status governs purchase-readiness (draft still
   // shows as a "coming soon" teaser card everywhere), this governs whether
   // the destination appears in any public listing at all. Defaults to true
   // so every existing destination stays visible after this field is added.
-  isPublic    Boolean  @default(true)
-  priceCents  Int      @default(15000) // 150.00 in agora/cents, currency below
-  currency    String   @default("ILS")
-  heroImage   String?
-  heroCopy    String?
-  themeConfig String // JSON: colors, font pair, shape tokens, motif image
-  continent   String   @default("europe") // europe | asia | africa | americas | oceania | middle-east
-  isBestSeller Boolean @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  isPublic     Boolean  @default(true)
+  priceCents   Int      @default(15000) // 150.00 in agora/cents, currency below
+  currency     String   @default("ILS")
+  heroImage    String?
+  heroCopy     String?
+  themeConfig  String // JSON: colors, font pair, shape tokens, motif image
+  continent    String   @default("europe") // europe | asia | africa | americas | oceania | middle-east
+  isBestSeller Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  areas        Area[]
-  subscriptions SubscriptionDestination[]
-  phrasebook   PhrasebookEntry[]
-  coupons      Coupon[]
-  itineraries  Itinerary[]
-  expenses     Expense[]
-  logistics    TripLogistic[]
-  kmlImports   KmlImport[]
-  budgets      TripBudget[]
-  priceQuotes  PriceQuote[]
-  locationPings LocationPing[]
-  albumMedia   AlbumMedia[]
-  albumSettings AlbumSettings[]
-  quizQuestions QuizQuestion[]
-  quizAttempts QuizAttempt[]
-  tips         DestinationTip[]
+  areas              Area[]
+  subscriptions      SubscriptionDestination[]
+  phrasebook         PhrasebookEntry[]
+  coupons            Coupon[]
+  itineraries        Itinerary[]
+  expenses           Expense[]
+  logistics          TripLogistic[]
+  kmlImports         KmlImport[]
+  budgets            TripBudget[]
+  priceQuotes        PriceQuote[]
+  locationPings      LocationPing[]
+  albumMedia         AlbumMedia[]
+  albumSettings      AlbumSettings[]
+  quizQuestions      QuizQuestion[]
+  quizAttempts       QuizAttempt[]
+  tips               DestinationTip[]
   itineraryTemplates ItineraryTemplate[]
-  savedMapPins SavedMapPin[]
-  accessLog    DestinationAccess[]
+  savedMapPins       SavedMapPin[]
+  accessLog          DestinationAccess[]
 }
 
-/** A permanent record that a user once had real access to this destination
+/**
+ * A permanent record that a user once had real access to this destination
  * — created the first time they land on it with access (see
  * trip/[slug]/layout.tsx), never deleted when a subscription lapses or a
  * destination gets swapped out. This is what lets the "הטיולים שלי" archive
  * keep listing a past trip forever, independent of SubscriptionDestination
  * rows (which DO get removed on a swap) — the archive itself is always
- * read-only, so it doesn't need live access to keep showing up. */
+ * read-only, so it doesn't need live access to keep showing up.
+ */
 model DestinationAccess {
   id            String   @id @default(cuid())
   userId        String
@@ -78,7 +80,7 @@ model DestinationAccess {
 }
 
 model Area {
-  id            String   @id @default(cuid())
+  id            String @id @default(cuid())
   destinationId String
   name          String
   centerLat     Float?
@@ -91,11 +93,11 @@ model Area {
 }
 
 model Category {
-  id       String  @id @default(cuid())
+  id       String @id @default(cuid())
   areaId   String
   name     String
-  colorHex String  @default("#888888")
-  iconKey  String  @default("pin")
+  colorHex String @default("#888888")
+  iconKey  String @default("pin")
 
   area Area              @relation(fields: [areaId], references: [id], onDelete: Cascade)
   pois PointOfInterest[]
@@ -104,20 +106,20 @@ model Category {
 }
 
 model PointOfInterest {
-  id                String   @id @default(cuid())
-  categoryId        String
-  name              String
-  lat               Float
-  lng               Float
-  geometryType      String   @default("point") // point | line | polygon
-  geometryCoords    String? // JSON array of [lng,lat] pairs for line/polygon
+  id                 String    @id @default(cuid())
+  categoryId         String
+  name               String
+  lat                Float
+  lng                Float
+  geometryType       String    @default("point") // point | line | polygon
+  geometryCoords     String? // JSON array of [lng,lat] pairs for line/polygon
   // The KML placemark's own resolved styleUrl color — distinct from
   // Category.colorHex (which is just one representative swatch per
   // category/folder, taken from its first placemark). Matters most for line/
   // polygon geometries grouped under one category (e.g. several differently
   // colored metro lines all inside a single "מטרו" folder) where every
   // placemark needs its own real color, not the folder's shared one.
-  colorHex          String?
+  colorHex           String?
   // Admin override for the marker's icon glyph — one of
   // SAVED_PIN_CATEGORY_OPTIONS (lib/mapStyles.ts), used instead of the POI's
   // real category name for icon (and, absent an explicit colorHex, color)
@@ -125,17 +127,17 @@ model PointOfInterest {
   // itself, which still governs the POI's real folder/grouping — this only
   // changes how it's drawn, e.g. a place that's structurally filed under
   // "אטרקציות כללי" but should show as a café pin.
-  iconCategory      String?
+  iconCategory       String?
   rawDescriptionHtml String?
-  address           String?
-  priceRange        String?
-  bookingUrl        String?
-  tip               String?
-  hours             String?
-  wantsBooking      Boolean  @default(false)
-  isMustSee         Boolean  @default(false) // flagged as one of the destination's unmissable highlights
-  website           String? // real official site, found by AI enrichment — distinct from bookingUrl (tour/ticket booking specifically)
-  enrichedAt        DateTime? // set once AI enrichment (real photo/description/website) has run for this POI, so re-runs skip it
+  address            String?
+  priceRange         String?
+  bookingUrl         String?
+  tip                String?
+  hours              String?
+  wantsBooking       Boolean   @default(false)
+  isMustSee          Boolean   @default(false) // flagged as one of the destination's unmissable highlights
+  website            String? // real official site, found by AI enrichment — distinct from bookingUrl (tour/ticket booking specifically)
+  enrichedAt         DateTime? // set once AI enrichment (real photo/description/website) has run for this POI, so re-runs skip it
   // Linked Google Place (see scripts/enrich-from-google.cjs): everything the
   // saved-from-Google pins already carry (rating, phone, hours, link to the
   // real Google Maps card), so a curated KML point can look and behave like
@@ -143,31 +145,33 @@ model PointOfInterest {
   // Place Photo reference served through /api/place-photo/[poiId] (a stable,
   // cached same-origin URL) - never a raw Google photo URL, which carries a
   // short-lived token and breaks into a red-X icon.
-  googlePlaceId     String?
-  googlePhotoRef    String?
-  phone             String?
-  googleUrl         String?
-  googleRating      Float?
-  googleRatingCount Int?
-  googleHours       String? // JSON array of weekday text lines
-  createdAt         DateTime @default(now())
+  googlePlaceId      String?
+  googlePhotoRef     String?
+  phone              String?
+  googleUrl          String?
+  googleRating       Float?
+  googleRatingCount  Int?
+  googleHours        String? // JSON array of weekday text lines
+  createdAt          DateTime  @default(now())
 
-  category    Category           @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  tags        PoiTag[]
-  photos      PoiPhoto[]
-  favorites   Favorite[]
+  category       Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  tags           PoiTag[]
+  photos         PoiPhoto[]
+  favorites      Favorite[]
   itineraryItems ItineraryItem[]
-  ratings     PoiRating[]
+  ratings        PoiRating[]
 
   @@index([categoryId])
 }
 
-/** A personal 1-5 rating (+ optional note) a user leaves on a place they
+/**
+ * A personal 1-5 rating (+ optional note) a user leaves on a place they
  * visited — distinct from Favorite (a plain "save this," no rating) and
  * from ItineraryItemVote (a like/dislike on a planned stop while still
  * building the trip). This is the "how was it, in your own words" record
  * that feeds the trip-memories archive, and it's never gated by an active
- * subscription — it's the user's own content, not the destination's. */
+ * subscription — it's the user's own content, not the destination's.
+ */
 model PoiRating {
   id        String   @id @default(cuid())
   userId    String
@@ -205,13 +209,13 @@ model PoiPhoto {
 }
 
 model KmlImport {
-  id            String   @id @default(cuid())
-  destinationId String
-  fileName      String
-  rawXml        String
-  status        String   @default("pending_review") // pending_review | published
-  placemarkCount Int     @default(0)
-  createdAt     DateTime @default(now())
+  id             String   @id @default(cuid())
+  destinationId  String
+  fileName       String
+  rawXml         String
+  status         String   @default("pending_review") // pending_review | published
+  placemarkCount Int      @default(0)
+  createdAt      DateTime @default(now())
 
   destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
 
@@ -243,9 +247,9 @@ model User {
   // level itself is always recomputed live from current stats — these three
   // fields exist only to detect a real level-up event (so credit is awarded
   // exactly once per level gained) and to track the monthly earning window.
-  highestLevelReached    Int      @default(1)
+  highestLevelReached     Int     @default(1)
   subscriptionCreditCents Int     @default(0)
-  creditsMonthKey        String?
+  creditsMonthKey         String?
 
   // The last destination this user actually browsed (updated by
   // trip/[slug]/layout.tsx) — preferred over the deterministic random pick
@@ -257,59 +261,66 @@ model User {
   // TRAVEL_TIPS in lib/push.ts) — the daily notification cron only sends
   // one once at least 7 days have passed since the last one, so this is
   // the once-a-week guard, not a per-tip index.
-  lastTipNotifiedAt DateTime?
+  lastTipNotifiedAt    DateTime?
   /// Push notifications are ON by default; the user can switch them off from Settings (the 3-dot menu).
-  notificationsEnabled Boolean @default(true)
+  notificationsEnabled Boolean   @default(true)
   /// Last time any push was sent to this user - the daily-push job uses it so everyone gets one a day, never two.
-  lastPushAt DateTime?
+  lastPushAt           DateTime?
 
   // Referral program (see lib/referral.ts): a short shareable code (lazily
   // generated on first profile visit), who referred this user (if anyone),
   // and when the referral reward was granted (guards against double-paying
   // credit if the reward-check ever runs twice for the same user).
+  /// First-touch marketing attribution captured at sign-up (see lib/agents/attribution.ts): utm_source / medium / campaign / partner code.
+  firstSource        String?
+  firstMedium        String?
+  firstCampaign      String?
+  firstVisitorId     String?
   referralCode       String?   @unique
   referredByUserId   String?
   referralRewardedAt DateTime?
-  referredBy User?  @relation("Referrals", fields: [referredByUserId], references: [id])
-  referrals  User[] @relation("Referrals")
+  referredBy         User?     @relation("Referrals", fields: [referredByUserId], references: [id])
+  referrals          User[]    @relation("Referrals")
 
-  accounts      Account[]
-  sessions      Session[]
-  subscriptions Subscription[]
-  favorites     Favorite[]
-  itineraries   Itinerary[]
-  itineraryItemVotes ItineraryItemVote[]
-  expenses      Expense[]
-  logistics     TripLogistic[]
-  budgets       TripBudget[]
-  packingChecks PackingCheck[]
-  plannerProfile PlannerProfile?
-  priceQuotes   PriceQuote[]
-  albumMedia    AlbumMedia[]
-  albumSettings AlbumSettings[]
-  quizAttempts  QuizAttempt[]
-  itineraryTemplates ItineraryTemplate[]
-  visitedCountries VisitedCountry[]
-  locationPings LocationPing[]
-  phrasebookProgress PhrasebookProgress[]
-  savedMapPins SavedMapPin[]
-  savedMapPinVotes SavedMapPinVote[]
-  groupActivitySeenAt DateTime?
-  countryPhotos CountryPhoto[]
-  pushSubscriptions PushSubscription[]
-  deviceTokens  DeviceToken[]
-  expenseSplits ExpenseSplit[]
-  aiChatUsages  AiChatUsage[]
-  apiUsages     ApiUsage[]
-  routeRatings  PublicRouteRating[]
-  poiRatings    PoiRating[]
+  accounts             Account[]
+  sessions             Session[]
+  subscriptions        Subscription[]
+  favorites            Favorite[]
+  itineraries          Itinerary[]
+  itineraryItemVotes   ItineraryItemVote[]
+  expenses             Expense[]
+  logistics            TripLogistic[]
+  budgets              TripBudget[]
+  packingChecks        PackingCheck[]
+  plannerProfile       PlannerProfile?
+  priceQuotes          PriceQuote[]
+  albumMedia           AlbumMedia[]
+  albumSettings        AlbumSettings[]
+  quizAttempts         QuizAttempt[]
+  itineraryTemplates   ItineraryTemplate[]
+  visitedCountries     VisitedCountry[]
+  locationPings        LocationPing[]
+  phrasebookProgress   PhrasebookProgress[]
+  savedMapPins         SavedMapPin[]
+  savedMapPinVotes     SavedMapPinVote[]
+  groupActivitySeenAt  DateTime?
+  countryPhotos        CountryPhoto[]
+  pushSubscriptions    PushSubscription[]
+  deviceTokens         DeviceToken[]
+  expenseSplits        ExpenseSplit[]
+  aiChatUsages         AiChatUsage[]
+  apiUsages            ApiUsage[]
+  routeRatings         PublicRouteRating[]
+  poiRatings           PoiRating[]
   destinationAccessLog DestinationAccess[]
-  feedback      Feedback[]
-  clientErrorReports ClientErrorReport[]
+  feedback             Feedback[]
+  clientErrorReports   ClientErrorReport[]
 }
 
-/** Org-tier trip planners can brand client-facing exported plans with their
- * own company name + logo, shown alongside the Oded HaMapper branding. */
+/**
+ * Org-tier trip planners can brand client-facing exported plans with their
+ * own company name + logo, shown alongside the Oded HaMapper branding.
+ */
 model PlannerProfile {
   id          String  @id @default(cuid())
   userId      String  @unique
@@ -356,17 +367,17 @@ model VerificationToken {
 }
 
 model Subscription {
-  id                String   @id @default(cuid())
-  userId            String
-  planKey           String   // solo | family | org
-  billingCycle      String   // monthly | annual
-  status            String   @default("pending") // pending | active | canceled
-  cancelAtPeriodEnd Boolean  @default(false)
-  paymentSessionId  String   @unique
-  amountCents       Int
-  currency          String   @default("USD")
-  currentPeriodEnd  DateTime
-  createdAt         DateTime @default(now())
+  id                 String    @id @default(cuid())
+  userId             String
+  planKey            String // solo | family | org
+  billingCycle       String // monthly | annual
+  status             String    @default("pending") // pending | active | canceled
+  cancelAtPeriodEnd  Boolean   @default(false)
+  paymentSessionId   String    @unique
+  amountCents        Int
+  currency           String    @default("USD")
+  currentPeriodEnd   DateTime
+  createdAt          DateTime  @default(now())
   // PayMe's own reference ids + timestamp, filled in once their server-to-server
   // callback confirms the sale (see /api/payme/callback) — paymentSessionId is
   // what we send them as transaction_id to correlate the callback back to this
@@ -377,17 +388,20 @@ model Subscription {
   // Lowercased code redeemed at checkout, if any (see lib/promoCodes.ts) —
   // kept as a plain string rather than a relation so a PromoCode can be
   // deleted later without breaking historical revenue-by-code reporting.
+  /// Attribution of this order (copied from the buyer's first touch at checkout creation).
+  attrSource         String?
+  attrCampaign       String?
   promoCode          String?
   // Set only by an admin's manual grant/comp flow (see admin/subscriptions) —
   // distinguishes "we gave this away" from a real PayMe sale in the
   // financial dashboard's revenue numbers.
-  grantedByAdmin     Boolean  @default(false)
+  grantedByAdmin     Boolean   @default(false)
   // planKey "trial" — a self-serve 24h/1-destination free trial (see
   // lib/actions/trial.ts), distinct from grantedByAdmin (that's an admin
   // manually comping someone; this is the self-serve free-trial button).
   // Also not a real sale, kept separate for the same revenue-reporting
   // reason.
-  isTrial            Boolean  @default(false)
+  isTrial            Boolean   @default(false)
 
   user         User                      @relation(fields: [userId], references: [id], onDelete: Cascade)
   destinations SubscriptionDestination[]
@@ -396,13 +410,15 @@ model Subscription {
   @@index([userId])
 }
 
-/** One row per IP address that has ever claimed the free trial — checked
+/**
+ * One row per IP address that has ever claimed the free trial — checked
  * before granting a new one (alongside "has this userId ever had a trial
  * Subscription row", checked directly against Subscription) so a blocked
  * user can't just sign up again with a new email from the same
  * browser/network to get another free 24h. ip is the sole unique key: the
  * row exists purely to answer "has this IP been used," not to look anything
- * up by user. */
+ * up by user.
+ */
 model TrialClaim {
   id        String   @id @default(cuid())
   ip        String   @unique
@@ -412,15 +428,17 @@ model TrialClaim {
   @@index([userId])
 }
 
-/** Extra seats on a Family/Org subscription. Membership is resolved by email
+/**
+ * Extra seats on a Family/Org subscription. Membership is resolved by email
  * match at access-check time (see getActiveSubscription in access.ts) rather
  * than requiring the invited person to "claim" anything — as soon as they
- * sign up or log in with the invited email, they get access. */
+ * sign up or log in with the invited email, they get access.
+ */
 model SubscriptionMember {
-  id            String    @id @default(cuid())
+  id             String   @id @default(cuid())
   subscriptionId String
-  invitedEmail  String
-  createdAt     DateTime  @default(now())
+  invitedEmail   String
+  createdAt      DateTime @default(now())
 
   subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
@@ -446,11 +464,13 @@ model SubscriptionDestination {
 
 // ---------- In-app trip data ----------
 
-/** Per-user, per-day counter of Travi AI chat messages (see lib/actions/travi.ts
+/**
+ * Per-user, per-day counter of Travi AI chat messages (see lib/actions/travi.ts
  * + lib/aiChatQuota.ts) — Gemini calls cost real money per message, so each
  * plan tier caps how many a user can send per calendar day (Asia/Jerusalem).
  * "date" is a plain "YYYY-MM-DD" string rather than a DateTime so the unique
- * constraint below is a simple calendar-day match, no time-range querying. */
+ * constraint below is a simple calendar-day match, no time-range querying.
+ */
 model AiChatUsage {
   id     String @id @default(cuid())
   userId String
@@ -496,18 +516,18 @@ model Itinerary {
   label         String? // client/trip name, used when kind=client
   shareToken    String? @unique // set when the owner enables a read-only client link
 
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination Destination    @relation(fields: [destinationId], references: [id], onDelete: Cascade)
   days        ItineraryDay[]
 
   @@unique([userId, destinationId, kind])
 }
 
 model ItineraryDay {
-  id          String    @id @default(cuid())
-  itineraryId String
-  dayIndex    Int
-  note        String?
+  id                 String    @id @default(cuid())
+  itineraryId        String
+  dayIndex           Int
+  note               String?
   // Explicit calendar date for this day, set directly (see
   // setItineraryDayDate) — when set, this is what "today"/"tomorrow"
   // resolution goes by for this day instead of the trip-start-date guess
@@ -515,7 +535,7 @@ model ItineraryDay {
   // traveler who sets this is stating the real date outright rather than
   // leaving it to be inferred from a flight/hotel entry that may not
   // exist or may not actually align with a gapless day-by-day itinerary.
-  date        DateTime?
+  date               DateTime?
   // Set once a "your day starts" push has actually been sent for this day,
   // so the daily notification cron never sends the same day's reminder
   // twice — same pattern as TripLogistic.checkinNotifiedAt.
@@ -528,19 +548,19 @@ model ItineraryDay {
 }
 
 model ItineraryItem {
-  id              String  @id @default(cuid())
-  itineraryDayId  String
-  poiId           String?
-  customLabel     String? // freeform item (e.g. a side-trip/town not in the DB)
+  id             String  @id @default(cuid())
+  itineraryDayId String
+  poiId          String?
+  customLabel    String? // freeform item (e.g. a side-trip/town not in the DB)
   // Set only for a customLabel item that actually has a real location — a
   // Google Places pick or a manually-dropped pin (see AddItemToDay). A
   // plain free-text label (no location chosen) leaves both null and simply
   // never appears on the route map, same as before these existed.
-  customLat       Float?
-  customLng       Float?
-  timeOfDay       String? // "HH:MM" free text
-  order           Int     @default(0)
-  note            String?
+  customLat      Float?
+  customLng      Float?
+  timeOfDay      String? // "HH:MM" free text
+  order          Int     @default(0)
+  note           String?
 
   day   ItineraryDay        @relation(fields: [itineraryDayId], references: [id], onDelete: Cascade)
   poi   PointOfInterest?    @relation(fields: [poiId], references: [id], onDelete: Cascade)
@@ -550,10 +570,12 @@ model ItineraryItem {
   @@index([poiId])
 }
 
-/** One like/dislike per co-traveler per itinerary item — lets everyone
+/**
+ * One like/dislike per co-traveler per itinerary item — lets everyone
  * sharing a family/org subscription weigh in on a shared itinerary (see
  * resolveItineraryOwnerId in access.ts) so the group can see at a glance
- * which stops are unpopular and worth cutting. */
+ * which stops are unpopular and worth cutting.
+ */
 model ItineraryItemVote {
   id              String   @id @default(cuid())
   itineraryItemId String
@@ -572,7 +594,7 @@ model Expense {
   userId        String
   destinationId String
   category      String
-  amountCents   Int      // always the ILS amount — every budget/total calc assumes this
+  amountCents   Int // always the ILS amount — every budget/total calc assumes this
   currency      String   @default("ILS")
   note          String?
   spentAt       DateTime @default(now())
@@ -584,18 +606,20 @@ model Expense {
   originalAmountCents Int?
   originalCurrency    String?
 
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination Destination    @relation(fields: [destinationId], references: [id], onDelete: Cascade)
   splits      ExpenseSplit[]
 
   @@index([userId, destinationId])
 }
 
-/** One row per participant (other than the payer) on a shared expense —
+/**
+ * One row per participant (other than the payer) on a shared expense —
  * lets a family/group subscription split a cost and see who owes whom
- * (settle-up math lives in lib/costSplitting.ts, not persisted). */
+ * (settle-up math lives in lib/costSplitting.ts, not persisted).
+ */
 model ExpenseSplit {
-  id         String  @id @default(cuid())
+  id         String @id @default(cuid())
   expenseId  String
   userId     String
   shareCents Int
@@ -606,8 +630,10 @@ model ExpenseSplit {
   @@unique([expenseId, userId])
 }
 
-/** A browser's Web Push subscription (see lib/push.ts) — one row per
- * device/browser a user has granted notification permission on. */
+/**
+ * A browser's Web Push subscription (see lib/push.ts) — one row per
+ * device/browser a user has granted notification permission on.
+ */
 /// A native (Android app) push token from Firebase Cloud Messaging. Web browsers use PushSubscription instead.
 model DeviceToken {
   id        String   @id @default(cuid())
@@ -635,9 +661,11 @@ model PushSubscription {
   @@index([userId])
 }
 
-/** One GPS point recorded while the "my location" tracker was on. Rendered
+/**
+ * One GPS point recorded while the "my location" tracker was on. Rendered
  * on the map as a green breadcrumb trail — the streets the user has
- * physically walked in this destination. */
+ * physically walked in this destination.
+ */
 model LocationPing {
   id            String   @id @default(cuid())
   userId        String
@@ -652,52 +680,56 @@ model LocationPing {
   @@index([userId, destinationId, recordedAt])
 }
 
-/** A Google-Maps place a paying user chose to "save to the map" from the
+/**
+ * A Google-Maps place a paying user chose to "save to the map" from the
  * native Google POI layer (toggled on via MapScreen) — personal to that
- * user+destination only, never shared into the shared destination dataset. */
+ * user+destination only, never shared into the shared destination dataset.
+ */
 model SavedMapPin {
-  id            String   @id @default(cuid())
-  userId        String
-  destinationId String
-  placeId       String
-  name          String
-  lat           Float
-  lng           Float
+  id             String   @id @default(cuid())
+  userId         String
+  destinationId  String
+  placeId        String
+  name           String
+  lat            Float
+  lng            Float
   // Optional curation the user adds at save time — categoryName drives the
   // same categoryMarkerIcon() lookup (icon+color) as every other point on
   // the map, from a fixed list of the app's standard categories (see
   // SAVED_PIN_CATEGORY_OPTIONS in lib/mapStyles.ts), so a personal pin looks
   // like a normal one instead of a generic Google red-pin.
-  description   String?
-  photoUrl      String?
-  categoryName  String?
+  description    String?
+  photoUrl       String?
+  categoryName   String?
   // Everything Google shows for a saved place, kept with the pin so it is
   // all there later (and offline-friendly): the pin is one click to save.
-  address       String?
-  phone         String?
-  website       String?
-  googleUrl     String?
-  rating        Float?
-  ratingCount   Int?
-  openingHours  String? // JSON array of weekday text lines
-  source        String? // google | upload | google_list | ai | manual | social
+  address        String?
+  phone          String?
+  website        String?
+  googleUrl      String?
+  rating         Float?
+  ratingCount    Int?
+  openingHours   String? // JSON array of weekday text lines
+  source         String? // google | upload | google_list | ai | manual | social
   /// Set when the pin was added by sharing a reel/video into Travi (see lib/actions/socialImport.ts): the original
   /// post, kept as a reference the pin can link back to. Latest share wins.
   sourceUrl      String?
   sourcePlatform String? // instagram | tiktok | facebook
   sourceThumb    String?
   sourceTitle    String?
-  createdAt     DateTime @default(now())
+  createdAt      DateTime @default(now())
 
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination Destination       @relation(fields: [destinationId], references: [id], onDelete: Cascade)
   votes       SavedMapPinVote[]
 
   @@unique([userId, destinationId, placeId])
 }
 
-/** A group member's like/dislike on a shared saved pin - one per user per
- * pin, same idea as ItineraryItemVote. */
+/**
+ * A group member's like/dislike on a shared saved pin - one per user per
+ * pin, same idea as ItineraryItemVote.
+ */
 model SavedMapPinVote {
   id        String   @id @default(cuid())
   pinId     String
@@ -711,9 +743,11 @@ model SavedMapPinVote {
   @@unique([pinId, userId])
 }
 
-/** One line in a shared trip group's change feed (who added/edited/voted on
+/**
+ * One line in a shared trip group's change feed (who added/edited/voted on
  * what) - the source of the notification bell. groupOwnerId is the
- * subscription owner, i.e. the shared itinerary owner. */
+ * subscription owner, i.e. the shared itinerary owner.
+ */
 model GroupActivity {
   id            String   @id @default(cuid())
   groupOwnerId  String
@@ -729,9 +763,11 @@ model GroupActivity {
   @@index([groupOwnerId, createdAt])
 }
 
-/** A photo manually attached to a visited country on the profile/quizzes
+/**
+ * A photo manually attached to a visited country on the profile/quizzes
  * world map (as opposed to a destination album photo, which is auto-merged
- * in alongside these at read time — see resolveCountryPhotos()). */
+ * in alongside these at read time — see resolveCountryPhotos()).
+ */
 model CountryPhoto {
   id          String   @id @default(cuid())
   userId      String
@@ -745,21 +781,21 @@ model CountryPhoto {
 }
 
 model TripLogistic {
-  id            String   @id @default(cuid())
-  userId        String
-  destinationId String
-  type          String // flight | hotel | passport | visa | insurance | vaccination | ticket | other
-  detailsJson   String // JSON blob: carrier/flightNo/hotelName/etc.
+  id                 String    @id @default(cuid())
+  userId             String
+  destinationId      String
+  type               String // flight | hotel | passport | visa | insurance | vaccination | ticket | other
+  detailsJson        String // JSON blob: carrier/flightNo/hotelName/etc.
   confirmationNumber String?
-  imageUrl      String?
-  address       String? // free-text address, geocoded server-side into lat/lng for the map pin
-  lat           Float?
-  lng           Float?
-  startsAt      DateTime?
-  endsAt        DateTime?
+  imageUrl           String?
+  address            String? // free-text address, geocoded server-side into lat/lng for the map pin
+  lat                Float?
+  lng                Float?
+  startsAt           DateTime?
+  endsAt             DateTime?
   // Set once a flight check-in push has actually been sent for this entry,
   // so the notification cron never sends the same reminder twice.
-  checkinNotifiedAt DateTime?
+  checkinNotifiedAt  DateTime?
 
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
@@ -768,12 +804,12 @@ model TripLogistic {
 }
 
 model TripBudget {
-  id            String @id @default(cuid())
+  id            String    @id @default(cuid())
   userId        String
   destinationId String
   totalCents    Int
-  currency      String @default("ILS")
-  tripDays      Int    @default(1)
+  currency      String    @default("ILS")
+  tripDays      Int       @default(1)
   // Last time a "you're close to/over budget" push was sent — at most one
   // per calendar day, checked/set by the notification cron.
   lastAlertedAt DateTime?
@@ -785,21 +821,23 @@ model TripBudget {
 }
 
 model PhrasebookEntry {
-  id            String @id @default(cuid())
+  id            String  @id @default(cuid())
   destinationId String
   localPhrase   String
   translation   String
   pronunciation String?
-  category      String @default("general")
+  category      String  @default("general")
 
-  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  destination Destination          @relation(fields: [destinationId], references: [id], onDelete: Cascade)
   progress    PhrasebookProgress[]
 
   @@index([destinationId])
 }
 
-/** Marks a phrasebook entry as "known" by a given user — lets the phrasebook
- * screen show a check + progress count instead of being a flat word list. */
+/**
+ * Marks a phrasebook entry as "known" by a given user — lets the phrasebook
+ * screen show a check + progress count instead of being a flat word list.
+ */
 model PhrasebookProgress {
   id      String @id @default(cuid())
   userId  String
@@ -811,12 +849,14 @@ model PhrasebookProgress {
   @@unique([userId, entryId])
 }
 
-/** Checkout-redeemable discount codes (percentage off the subscription
+/**
+ * Checkout-redeemable discount codes (percentage off the subscription
  * price) — admin-managed replacement for the old hardcoded PROMO_CODES map
  * in lib/promoCodes.ts, so codes for new influencer/partner deals can be
  * added from /admin/promo-codes without a code change. Distinct from Coupon
  * below, which is a static partner-benefit listing shown inside the app, not
- * a checkout discount. */
+ * a checkout discount.
+ */
 model PromoCode {
   id              String    @id @default(cuid())
   code            String    @unique // always stored lowercased
@@ -854,29 +894,31 @@ model PackingCheck {
   @@unique([userId, destinationId, itemKey])
 }
 
-/** Gold-tier trip-planner tool: an itemized price quote + boilerplate service
+/**
+ * Gold-tier trip-planner tool: an itemized price quote + boilerplate service
  * agreement, auto-assembled from a template (not a live AI call — no LLM API
  * is configured), that a planner can send to a client for lightweight
- * acceptance. Acceptance here is NOT a legally binding e-signature. */
+ * acceptance. Acceptance here is NOT a legally binding e-signature.
+ */
 model PriceQuote {
-  id                 String   @id @default(cuid())
-  userId             String
-  destinationId      String
-  clientName         String
-  tripDays           Int
-  basePriceCents     Int
-  includesBooking    Boolean  @default(false)
-  bookingPriceCents  Int      @default(0)
-  currency           String   @default("USD")
-  notes              String?
-  status             String   @default("draft") // draft | sent | accepted
-  leadStatus         String   @default("lead") // lead | quoted | planning | closed_won | closed_lost — CRM pipeline stage
-  costCents          Int      @default(0) // agent's cost, for the profit/margin section
-  signatureDataUrl   String? // captured signature image (data URL) — a real signature record, not a certified legal e-sign provider
-  signedAt           DateTime?
-  shareToken         String?  @unique
-  acceptedAt         DateTime?
-  createdAt          DateTime @default(now())
+  id                String    @id @default(cuid())
+  userId            String
+  destinationId     String
+  clientName        String
+  tripDays          Int
+  basePriceCents    Int
+  includesBooking   Boolean   @default(false)
+  bookingPriceCents Int       @default(0)
+  currency          String    @default("USD")
+  notes             String?
+  status            String    @default("draft") // draft | sent | accepted
+  leadStatus        String    @default("lead") // lead | quoted | planning | closed_won | closed_lost — CRM pipeline stage
+  costCents         Int       @default(0) // agent's cost, for the profit/margin section
+  signatureDataUrl  String? // captured signature image (data URL) — a real signature record, not a certified legal e-sign provider
+  signedAt          DateTime?
+  shareToken        String?   @unique
+  acceptedAt        DateTime?
+  createdAt         DateTime  @default(now())
 
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
@@ -884,10 +926,12 @@ model PriceQuote {
   @@index([userId, destinationId])
 }
 
-/** User-uploaded trip photos/videos for the "Album" screen — distinct from
+/**
+ * User-uploaded trip photos/videos for the "Album" screen — distinct from
  * PoiPhoto (curated content shown on POI cards). Backed by Vercel Blob in
  * production (BLOB_READ_WRITE_TOKEN); falls back to local /public/uploads
- * in dev where that token isn't set. */
+ * in dev where that token isn't set.
+ */
 model AlbumMedia {
   id            String   @id @default(cuid())
   userId        String
@@ -904,9 +948,11 @@ model AlbumMedia {
   @@index([userId, destinationId])
 }
 
-/** One row per user+destination — the digital album's look (template,
+/**
+ * One row per user+destination — the digital album's look (template,
  * background) and freeform day/section titles, plus a share token so the
- * PDF-export page can render it without exposing the editor itself. */
+ * PDF-export page can render it without exposing the editor itself.
+ */
 model AlbumSettings {
   id              String  @id @default(cuid())
   userId          String
@@ -952,10 +998,12 @@ model QuizAttempt {
   @@index([userId, destinationId])
 }
 
-/** A country the user marks as "been there" on their personal travel map —
+/**
+ * A country the user marks as "been there" on their personal travel map —
  * global to the user (not tied to a specific purchased destination), shown
  * on both the quizzes screen and the profile. countryCode is ISO 3166-1
- * alpha-2 (e.g. "IT", "JP"). */
+ * alpha-2 (e.g. "IT", "JP").
+ */
 model VisitedCountry {
   id          String   @id @default(cuid())
   userId      String
@@ -967,9 +1015,11 @@ model VisitedCountry {
   @@unique([userId, countryCode])
 }
 
-/** Practical "before you go" tips (customs, money, transport, visa) shown on
+/**
+ * Practical "before you go" tips (customs, money, transport, visa) shown on
  * the Favorites screen, distinct from PhrasebookEntry (language) and
- * PointOfInterest.tip (a single POI's tip). */
+ * PointOfInterest.tip (a single POI's tip).
+ */
 model DestinationTip {
   id            String @id @default(cuid())
   destinationId String
@@ -981,8 +1031,10 @@ model DestinationTip {
   @@index([destinationId])
 }
 
-/** A saved snapshot of a client-planner itinerary's days/items, reusable as
- * a starting point for a future client without rebuilding from scratch. */
+/**
+ * A saved snapshot of a client-planner itinerary's days/items, reusable as
+ * a starting point for a future client without rebuilding from scratch.
+ */
 model ItineraryTemplate {
   id            String   @id @default(cuid())
   userId        String
@@ -993,24 +1045,26 @@ model ItineraryTemplate {
   createdAt     DateTime @default(now())
 
   // Community sharing (the "public routes" feed on the itinerary screen). Only personal templates can be published.
-  isPublic      Boolean   @default(false)
-  publishedAt   DateTime?
-  description   String?
-  audience      String? // comma list of: family | couple | friends | solo
-  summaryJson   String? // computed at publish time: {days, stops, topCategories[], cover}
-  ratingAvg     Float     @default(0)
-  ratingCount   Int       @default(0)
-  copyCount     Int       @default(0)
+  isPublic    Boolean   @default(false)
+  publishedAt DateTime?
+  description String?
+  audience    String? // comma list of: family | couple | friends | solo
+  summaryJson String? // computed at publish time: {days, stops, topCategories[], cover}
+  ratingAvg   Float     @default(0)
+  ratingCount Int       @default(0)
+  copyCount   Int       @default(0)
 
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination Destination         @relation(fields: [destinationId], references: [id], onDelete: Cascade)
   ratings     PublicRouteRating[]
 
   @@index([userId, destinationId, kind])
   @@index([destinationId, isPublic])
 }
 
-/** One community star rating (1-5) of a public route, one per user. */
+/**
+ * One community star rating (1-5) of a public route, one per user.
+ */
 model PublicRouteRating {
   id         String   @id @default(cuid())
   templateId String
@@ -1024,10 +1078,12 @@ model PublicRouteRating {
   @@unique([templateId, userId])
 }
 
-/** Submitted via the sidebar's report menu (see FeedbackModal) — a bug
+/**
+ * Submitted via the sidebar's report menu (see FeedbackModal) — a bug
  * report or a feature suggestion, with an optional screenshot. userId is
  * nullable since an anonymous visitor can still see the sidebar's report
- * option; reviewed by an admin at /admin/feedback. */
+ * option; reviewed by an admin at /admin/feedback.
+ */
 model Feedback {
   id          String   @id @default(cuid())
   userId      String?
@@ -1043,14 +1099,16 @@ model Feedback {
   @@index([status])
 }
 
-/** Auto-captured (not user-submitted) the moment the root error boundary
+/**
+ * Auto-captured (not user-submitted) the moment the root error boundary
  * (src/app/error.tsx) first catches anything, before it decides whether to
  * retry silently or show a message — added specifically to root-cause a
  * "This page couldn't load" report that couldn't be reproduced from outside
  * the reporter's own session/network despite extensive testing. Best-effort:
  * a failure to write this row must never block the boundary's own retry/
  * recovery flow. userId nullable since the boundary can catch an error for
- * a signed-out visitor too. */
+ * a signed-out visitor too.
+ */
 model ClientErrorReport {
   id        String   @id @default(cuid())
   userId    String?
@@ -1064,4 +1122,221 @@ model ClientErrorReport {
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Autonomous company layer (see docs/agents/01-audit-and-plan.md). Additive only.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// One row per first-party landing / funnel event. No third-party analytics: this is what gives the Growth Analyst
+/// "visitors" and channel attribution. visitorId is a random first-party id kept in a cookie.
+model TrackEvent {
+  id        String   @id @default(cuid())
+  visitorId String
+  type      String // view | cta | checkout | register | purchase
+  path      String
+  source    String?
+  medium    String?
+  campaign  String?
+  ref       String?
+  userId    String?
+  meta      String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([visitorId])
+  @@index([source, createdAt])
+}
+
+/// The team. Definitions live in code (lib/agents/registry.ts) and are mirrored here so the dashboard can show
+/// status, version history and replacement without losing anything. Retired agents are never deleted.
+model AgentDef {
+  key          String    @id
+  name         String
+  role         String
+  department   String // executive | marketing | product
+  systemPrompt String
+  goals        String // JSON
+  kpis         String // JSON
+  permissions  String // JSON: allowed capabilities and quotas
+  status       String    @default("active") // active | paused | retired
+  version      Int       @default(1)
+  modelPref    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  retiredAt    DateTime?
+  retiredNote  String?
+}
+
+model AgentTask {
+  id            String    @id @default(cuid())
+  agentKey      String
+  title         String
+  description   String?
+  kind          String // handler name, e.g. "funnel_report"
+  input         String? // JSON
+  status        String    @default("open") // open | in_progress | done | failed | blocked | cancelled
+  priority      Int       @default(50) // 0..100 computed from the scoring fields below
+  revenueScore  Int       @default(0) // 0..10
+  salesImpact   Int       @default(0) // 0..10
+  urgency       Int       @default(0) // 0..10
+  effort        Int       @default(5) // 0..10 (higher = more work)
+  risk          Int       @default(0) // 0..10
+  dependsOnId   String?
+  dueAt         DateTime?
+  dedupeKey     String?   @unique
+  attempts      Int       @default(0)
+  lockedUntil   DateTime?
+  lockedBy      String?
+  result        String? // JSON, only set when the handler verified the outcome
+  failureReason String?
+  createdBy     String    @default("system") // agent key or "system"
+  createdAt     DateTime  @default(now())
+  startedAt     DateTime?
+  finishedAt    DateTime?
+
+  @@index([agentKey, status])
+  @@index([status, priority])
+}
+
+/// Honest activity log. kind: done (verified action) | observation (measured) | proposal (NOT executed) |
+/// blocked (needs credential/permission) | handoff | decision | error.
+model AgentEvent {
+  id        String   @id @default(cuid())
+  agentKey  String
+  kind      String
+  title     String
+  detail    String?
+  taskId    String?
+  toAgent   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([agentKey, createdAt])
+}
+
+/// One execution (a task attempt or a planning pass): model usage and outcome, for cost monitoring and recovery.
+model AgentRun {
+  id         String   @id @default(cuid())
+  agentKey   String
+  taskId     String?
+  model      String?
+  llmCalls   Int      @default(0)
+  tokensIn   Int      @default(0)
+  tokensOut  Int      @default(0)
+  durationMs Int      @default(0)
+  ok         Boolean  @default(true)
+  error      String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([agentKey, createdAt])
+}
+
+/// Append-only knowledge. scope "org" = shared company memory, otherwise an agent key. Never edited, only superseded.
+model AgentMemory {
+  id         String   @id @default(cuid())
+  scope      String
+  kind       String // fact | insight | decision | strategy | lesson
+  topic      String
+  content    String
+  source     String? // where it came from (metric snapshot, task id, url)
+  confidence Int      @default(50)
+  supersedes String?
+  createdAt  DateTime @default(now())
+
+  @@index([scope, createdAt])
+  @@index([topic])
+}
+
+model AgentExperiment {
+  id            String    @id @default(cuid())
+  agentKey      String
+  hypothesis    String
+  goal          String
+  method        String
+  successMetric String
+  status        String    @default("running") // planned | running | concluded
+  result        String?
+  conclusion    String?
+  decision      String? // continue | change | stop
+  startedAt     DateTime  @default(now())
+  endedAt       DateTime?
+
+  @@index([agentKey, status])
+}
+
+model AgentReview {
+  id              String   @id @default(cuid())
+  agentKey        String
+  weekStart       DateTime
+  score           Int? // null when there is not enough data to score honestly
+  status          String // Excellent | Good | Underperforming | Critical | NoData
+  breakdown       String // JSON with the five components and the raw numbers behind them
+  notes           String?
+  recommendations String?
+  createdAt       DateTime @default(now())
+
+  @@unique([agentKey, weekStart])
+}
+
+/// Everything an agent wants to publish or send. status draft = prepared only; nothing here was published unless
+/// status is published AND externalUrl is set.
+model AgentOutbox {
+  id           String    @id @default(cuid())
+  agentKey     String
+  channel      String // instagram | tiktok | facebook_group | linkedin | youtube_shorts | email | dm | blog
+  kind         String // post | reel_script | carousel | outreach | reply | article
+  title        String?
+  content      String // JSON
+  status       String    @default("draft") // draft | approved | published | rejected
+  trackingCode String?
+  externalUrl  String?
+  metrics      String? // JSON, filled only from real platform data
+  createdAt    DateTime  @default(now())
+  publishedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@index([agentKey, createdAt])
+}
+
+/// Partnerships CRM.
+model PartnerLead {
+  id           String   @id @default(cuid())
+  name         String
+  channel      String // instagram | tiktok | blog | facebook_group | agency | other
+  handle       String?
+  url          String?
+  audience     String?
+  fitScore     Int?
+  status       String   @default("found") // found | vetted | contacted | replied | negotiating | closed | published | measured | dropped
+  offer        String?
+  trackingCode String?  @unique
+  notes        String?
+  createdBy    String   @default("partnerships")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([status])
+}
+
+/// QA bug tracker.
+model BugReport {
+  id          String    @id @default(cuid())
+  title       String
+  severity    String // critical | high | medium | low
+  area        String
+  steps       String
+  expected    String
+  actual      String
+  environment String
+  status      String    @default("open") // open | fixing | fixed | verified | wontfix
+  fingerprint String    @unique
+  occurrences Int       @default(1)
+  foundBy     String    @default("qa")
+  createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime  @default(now())
+  fixedAt     DateTime?
+
+  @@index([status, severity])
 }

@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { paymentProvider } from "@/lib/payments";
 import { hasAccessToDestination } from "@/lib/access";
+import { readFirstTouch, trackServerEvent } from "@/lib/agents/attribution";
 import { COUNTRY_FOREVER, COUNTRY_PRICE_CENTS, PLANS } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export default async function BuyCountryPage({ params }: { params: Promise<{ slu
     orderBy: { createdAt: "desc" },
     select: { id: true },
   });
+  const ft = await readFirstTouch();
   const subscriptionId =
     existing?.id ??
     (
@@ -41,12 +43,15 @@ export default async function BuyCountryPage({ params }: { params: Promise<{ slu
           amountCents: COUNTRY_PRICE_CENTS,
           currency: "ILS",
           currentPeriodEnd: COUNTRY_FOREVER,
+          attrSource: ft?.s ?? null,
+          attrCampaign: ft?.c ?? null,
           destinations: { create: [{ destinationId: destination.id }] },
         },
         select: { id: true },
       })
     ).id;
 
+  await trackServerEvent("checkout", userId, `/buy/${slug}`);
   const checkoutUrl = await paymentProvider.createCheckoutUrl({
     subscriptionId,
     planName: `${PLANS.country.name} - ${destination.name}`,

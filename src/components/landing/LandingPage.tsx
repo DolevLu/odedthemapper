@@ -9,6 +9,7 @@ import { ScrollReveal } from "@/components/ScrollReveal";
 import { LandingHeader } from "./LandingHeader";
 import { LandingDestCard, LandingDestinations, BannerCta } from "./LandingDestinations";
 import { WorldMap } from "./WorldMap";
+import { TrackBeacon } from "./TrackBeacon";
 
 // Brand rule: white background, black text, purple as the accent (used for buttons, numbers and a few panels).
 const PURPLE = "#6D28D9";
@@ -54,6 +55,7 @@ export async function LandingPage() {
 
   return (
     <div id="top" dir={copy.dir} className="flex flex-1 flex-col pb-20 md:pb-0" style={{ background: "#FFFFFF", color: "#111111" }}>
+      <TrackBeacon path="/" />
       <LandingHeader nav={copy.nav} brand={copy.brand} loggedIn={Boolean(session?.user?.id)} lang={lang} />
 
       {/* HERO */}

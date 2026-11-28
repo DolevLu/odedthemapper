@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { resolvePlan, formatIls } from "@/lib/plans";
 import { awardReferralCreditIfEligible } from "@/lib/referral";
 import { notifyAdmins } from "@/lib/adminAlerts";
+import { trackServerEvent } from "@/lib/agents/attribution";
 
 const ChargeSchema = z.object({
   subscriptionId: z.string(),
@@ -121,6 +122,7 @@ export async function POST(request: Request) {
     },
   });
   await awardReferralCreditIfEligible(subscription.userId);
+  await trackServerEvent("purchase", subscription.userId, "/api/payme/charge", { source: subscription.attrSource, campaign: subscription.attrCampaign });
   await notifyAdmins({
     title: "💰 רכישה חדשה",
     body: `${session.user.email} רכש/ה ${planName} - ${formatIls(subscription.amountCents)}`,
