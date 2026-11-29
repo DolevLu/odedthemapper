@@ -22,8 +22,12 @@ function textOf(html: string) {
   return html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 }
 
+function decode(s: string) {
+  return s.replace(/&amp;/g, "&").replace(/&#x27;|&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&nbsp;/g, " ");
+}
+
 export function extractFacts(html: string): PageFacts {
-  const pick = (re: RegExp) => re.exec(html)?.[1]?.replace(/\s+/g, " ").trim() ?? "";
+  const pick = (re: RegExp) => decode(re.exec(html)?.[1]?.replace(/\s+/g, " ").trim() ?? "");
   const all = (tag: string) => [...html.matchAll(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "gi"))].map((m) => textOf(m[1])).filter(Boolean).slice(0, 6);
   const txt = textOf(html);
   const prices = [...new Set([...txt.matchAll(/(?:[$€£₪]\s?\d[\d,.]*(?:\s?\/\s?(?:mo|month|year|yr))?|\d[\d,.]*\s?(?:USD|EUR|ILS|NIS)|free forever|free plan|\bfree\b)/gi)].map((m) => m[0].toLowerCase()))].slice(0, 10);
