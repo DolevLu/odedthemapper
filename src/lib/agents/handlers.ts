@@ -247,7 +247,7 @@ const communityPlan: Handler = async ({ taskId }) => {
   const llm = await agentLlm(
     "community",
     taskId,
-    `Return JSON {"posts":[{"group_type","title","body","question_for_comments"}],"answers":[{"when_someone_asks","answer"}]} with 2 genuinely helpful posts for Hebrew traveler Facebook groups (practical value first, NO promotion in the body) and 3 reusable helpful answers to common questions. Mention Travi only in a final soft line at most once. No invented stats. No dash punctuation.`,
+    `Return JSON {"posts":[{"group_type","title","body","question_for_comments"}],"answers":[{"when_someone_asks","answer"}]} with 2 genuinely helpful posts for Hebrew traveler Facebook groups (practical value first, NO promotion in the body) and 3 reusable helpful answers to common questions. EVERY text value (title, body, question, answer) MUST be written in Hebrew, never in English. Mention Travi only in a final soft line at most once. No invented stats, no facts you are not sure of. No dash punctuation.`,
     "Prepare community material.",
     { json: true, maxTokens: 2000 }
   );
