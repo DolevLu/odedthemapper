@@ -7,6 +7,9 @@ import { getAgentStats, getDailySeries, getTotals } from "@/lib/agents/stats";
 import { Card, Stat, StatusBadge, SubNav, ago, requireOwner } from "./ui";
 import { RunNowButton } from "./RunNowButton";
 import { GoalRing, LiveFeed, MiniBars, Spark, TrendChart } from "./widgets";
+import { getLatestPerAgent, getShowcase } from "@/lib/agents/latest";
+import { Tile } from "./visuals";
+import { heSummary } from "@/lib/agents/heSummary";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +21,7 @@ export default async function CommandCenterPage() {
   const startOfDay = new Date(now);
   startOfDay.setHours(0, 0, 0, 0);
 
-  const [today, week, goals, series, stats, totals, defs, reviews, events, blocked, llmToday, lastRun, running] = await Promise.all([
+  const [today, week, goals, series, stats, totals, defs, reviews, events, blocked, llmToday, lastRun, running, latest, showcase] = await Promise.all([
     getFunnel(startOfDay, now),
     getFunnel(new Date(now.getTime() - 7 * 86400000), now),
     getGoalProgress(now),
@@ -32,6 +35,8 @@ export default async function CommandCenterPage() {
     llmCallsToday(),
     prisma.agentRun.findFirst({ orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
     prisma.agentTask.findMany({ where: { status: "in_progress" }, select: { agentKey: true, title: true } }),
+    getLatestPerAgent(),
+    getShowcase(8),
   ]);
   const defMap = new Map(defs.map((d) => [d.key, d]));
   const reviewMap = new Map<string, (typeof reviews)[number]>();
@@ -165,6 +170,32 @@ export default async function CommandCenterPage() {
         </Card>
       </div>
 
+      <Card title="תוצרים אחרונים (תמונות, סרטונים, הודעות, קישורים)" className="mb-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {showcase.map((s) => (
+            <div key={s.id} className="flex flex-col gap-1.5">
+              <Tile t={s.thumb} />
+              <p className="line-clamp-2 text-xs font-bold" dir="auto">
+                {s.thumb.title || s.kind}
+              </p>
+              <p className="flex items-center justify-between text-[11px] text-neutral-500">
+                <span dir="ltr">{s.channel}</span>
+                <span>{ago(s.at)}</span>
+              </p>
+              {s.url && (
+                <a href={s.url} target="_blank" rel="noreferrer" className="text-[11px] font-bold text-[#6D28D9]">
+                  פתיחת הפוסט ↗
+                </a>
+              )}
+            </div>
+          ))}
+          {showcase.length === 0 && <p className="text-sm text-neutral-500">עדיין אין תוצרים.</p>}
+        </div>
+        <a href="/admin/command-center/deliverables" className="mt-3 inline-block text-sm font-bold text-[#6D28D9]">
+          לכל התוצרים ←
+        </a>
+      </Card>
+
       <Card title="שמירה על עלות 0" className="mb-5">
         <ul className="grid gap-2 text-sm md:grid-cols-2">
           <li>🧠 <b>מודל ה-AI של הסוכנים:</b> Cloudflare Workers AI בחשבון החינמי. בחשבון חינמי אי אפשר לחייב: אחרי המכסה היומית הקריאה פשוט נכשלת. קריאות היום: {llmToday}/{LLM_DAILY_BUDGET}, סה״כ טוקנים: {totals.tokens.toLocaleString("en-US")}.</li>
@@ -202,6 +233,19 @@ export default async function CommandCenterPage() {
                   <b>{cur ? "עובד עכשיו: " : "ממתין: "}</b>
                   {cur?.title ?? "המשימה הבאה בתור"}
                 </p>
+                <div className="mt-2 rounded-lg border border-[#6D28D9]/20 bg-[#F5F1FF] px-2 py-1.5 text-xs">
+                  <p className="font-extrabold text-[#6D28D9]">לאחרונה ({latest[a.key]?.last ? ago(latest[a.key]!.last!.at) : "-"})</p>
+                  <p className="line-clamp-2 text-neutral-800" dir="auto">
+                    {heSummary(latest[a.key]?.last?.title) || "עדיין לא ביצע פעולה"}
+                  </p>
+                </div>
+                {latest[a.key]?.thumbs.length ? (
+                  <div className="mt-2 flex gap-1.5">
+                    {latest[a.key]!.thumbs.map((t, i) => (
+                      <Tile key={i} t={t} size="sm" />
+                    ))}
+                  </div>
+                ) : null}
                 <div className="mt-3 grid grid-cols-4 gap-2 text-center">
                   {[
                     ["הושלמו", s.done],

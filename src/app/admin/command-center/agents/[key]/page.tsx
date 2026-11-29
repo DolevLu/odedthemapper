@@ -3,6 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { getAgent } from "@/lib/agents/registry";
 import { Card, KindBadge, StatusBadge, SubNav, ago, requireOwner } from "../../ui";
 import { setAgentStatus } from "../../actions";
+import { thumbOf } from "@/lib/agents/latest";
+import { heSummary } from "@/lib/agents/heSummary";
+import { Bubble, LinkChip, SectionTitle, Tile } from "../../visuals";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +33,16 @@ export default async function AgentProfile({ params }: { params: Promise<{ key: 
     prisma.agentRun.aggregate({ where: { agentKey: key }, _sum: { llmCalls: true, tokensIn: true, tokensOut: true }, _count: { _all: true } }),
   ]);
   const status = row?.status ?? "active";
+  const [outAll, intelItems, doneEvents, lastEvent, lastDoneTask] = await Promise.all([
+    prisma.agentOutbox.findMany({ where: { agentKey: key }, orderBy: { createdAt: "desc" }, take: 60 }),
+    prisma.intelItem.findMany({ where: { agentKey: key }, orderBy: { createdAt: "desc" }, take: 6 }),
+    prisma.agentEvent.findMany({ where: { agentKey: key, kind: "done" }, orderBy: { createdAt: "desc" }, take: 8 }),
+    prisma.agentEvent.findFirst({ where: { agentKey: key, kind: { in: ["done", "observation", "decision", "proposal", "blocked"] } }, orderBy: { createdAt: "desc" } }),
+    prisma.agentTask.findFirst({ where: { agentKey: key, status: "done" }, orderBy: { finishedAt: "desc" } }),
+  ]);
+  const media = outAll.map((o) => ({ o, t: thumbOf(o) })).filter((x) => x.t.type === "image" || x.t.type === "video");
+  const messages = outAll.filter((o) => ["outreach", "reply", "post", "reel_script", "carousel"].includes(o.kind) && o.kind !== "document").slice(0, 6);
+  const links = outAll.filter((o) => o.externalUrl);
   const perms = def.permissions;
   return (
     <div className="mx-auto max-w-5xl" dir="rtl">
@@ -56,6 +69,115 @@ export default async function AgentProfile({ params }: { params: Promise<{ key: 
       </div>
       <p className="mb-4 text-sm text-neutral-500">{def.role}</p>
       <SubNav />
+
+      <div className="mb-4 rounded-2xl border border-[#6D28D9]/25 bg-[#F5F1FF] p-4">
+        <p className="text-xs font-extrabold text-[#6D28D9]">מה עשה לאחרונה {lastEvent ? "· " + ago(lastEvent.createdAt) : ""}</p>
+        <p className="mt-1 text-lg font-extrabold" dir="auto">
+          {heSummary(lastEvent?.title) || "עדיין לא ביצע פעולה"}
+        </p>
+        {lastDoneTask && <p className="mt-1 text-xs text-neutral-600">משימה אחרונה שהושלמה: {lastDoneTask.title}</p>}
+      </div>
+
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
+        {[
+          ["🖼️", "תמונות וסרטונים", media.length],
+          ["💬", "הודעות ופוסטים", messages.length],
+          ["🔗", "קישורים אמיתיים", links.length],
+          ["✅", "הצלחות מאומתות", doneEvents.length],
+          ["🔬", "מחקרים", intelItems.length],
+        ].map(([i, l, n]) => (
+          <div key={String(l)} className="rounded-2xl border border-black/10 bg-white p-3 text-center">
+            <p className="text-2xl">{i}</p>
+            <p className="text-2xl font-extrabold text-[#6D28D9]" dir="ltr">
+              {n}
+            </p>
+            <p className="text-[11px] font-bold text-neutral-500">{l}</p>
+          </div>
+        ))}
+      </div>
+
+      {media.length > 0 && (
+        <Card className="mb-4">
+          <SectionTitle icon="🖼️" count={media.length}>
+            תמונות וסרטונים
+          </SectionTitle>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {media.slice(0, 8).map(({ o, t }) => (
+              <div key={o.id} className="flex flex-col gap-1">
+                <Tile t={t} />
+                <p className="line-clamp-1 text-xs font-bold" dir="auto">
+                  {o.title}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {messages.length > 0 && (
+        <Card className="mb-4">
+          <SectionTitle icon="💬" count={messages.length}>
+            הודעות ופוסטים שהוכנו
+          </SectionTitle>
+          <div className="flex flex-col gap-2">
+            {messages.map((o) => (
+              <Bubble key={o.id} who={`${o.channel} · ${o.title ?? o.kind}`} status={o.status} at={ago(o.createdAt)} text={thumbOf(o).text || o.title || ""} />
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {links.length > 0 && (
+        <Card className="mb-4">
+          <SectionTitle icon="🔗" count={links.length}>
+            קישורים לפוסטים שפורסמו
+          </SectionTitle>
+          <div className="flex flex-wrap gap-2">
+            {links.map((o) => (
+              <LinkChip key={o.id} url={o.externalUrl!} label={o.externalUrl!.replace(/^https?:\/\//, "")} status={o.status} />
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {doneEvents.length > 0 && (
+        <Card className="mb-4">
+          <SectionTitle icon="✅" count={doneEvents.length}>
+            הצלחות שאומתו
+          </SectionTitle>
+          <ul className="space-y-1.5 text-sm">
+            {doneEvents.map((e) => (
+              <li key={e.id} className="flex items-start gap-2">
+                <span className="text-emerald-600">✓</span>
+                <span className="line-clamp-1" dir="auto">
+                  {heSummary(e.title)}
+                </span>
+                <span className="ms-auto shrink-0 text-[11px] text-neutral-400">{ago(e.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {intelItems.length > 0 && (
+        <Card className="mb-4">
+          <SectionTitle icon="🔬" count={intelItems.length}>
+            מחקרים וממצאים
+          </SectionTitle>
+          <div className="grid gap-2 md:grid-cols-2">
+            {intelItems.map((i) => (
+              <div key={i.id} className="rounded-xl bg-neutral-50 p-3 text-xs">
+                <p className="font-extrabold">
+                  {i.subject} <span className="font-normal text-neutral-400">· {i.kind}</span>
+                </p>
+                <p className="mt-0.5 line-clamp-3 text-neutral-700" dir="auto">
+                  {i.finding}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <div className="mb-4 grid gap-4 md:grid-cols-2">
         <Card title="מטרות">
