@@ -1340,3 +1340,20 @@ model BugReport {
 
   @@index([status, severity])
 }
+
+/// Market and competitor intelligence gathered by agents from real public sources (competitor pages, Wikipedia page
+/// views for destination interest, Google search suggestions). kind: competitor | trend | keyword | insight.
+model IntelItem {
+  id        String   @id @default(cuid())
+  agentKey  String
+  kind      String
+  subject   String
+  finding   String
+  data      String? // JSON with the raw numbers behind the finding
+  sourceUrl String?
+  changed   Boolean  @default(false) // true when this snapshot differs from the previous one for the same subject
+  createdAt DateTime @default(now())
+
+  @@index([kind, subject, createdAt])
+  @@index([createdAt])
+}
