@@ -5,6 +5,7 @@ import { agentLlm, createTask, jerusalemDateKey, logEvent, onceKey, parseJson, r
 import { getFunnel, getGoalProgress } from "@/lib/agents/metrics";
 import { baseUrl, runSeoAudit, runSyntheticChecks } from "@/lib/agents/siteChecks";
 import { runWeeklyReviews } from "@/lib/agents/reviews";
+import { intelDigest } from "@/lib/agents/intel";
 import type { AgentKey } from "@/lib/agents/registry";
 
 export type HandlerContext = { taskId: string; agentKey: AgentKey; input: Record<string, unknown> };
@@ -22,7 +23,10 @@ function trackedLink(channel: string, campaign: string) {
 async function memoryDigest(agent: AgentKey): Promise<string> {
   const [own, org] = await Promise.all([recall(agent, undefined, 5), recall("org", undefined, 5)]);
   const rows = [...own, ...org].map((m) => `- [${m.scope}/${m.kind}] ${m.topic}: ${m.content.slice(0, 300)}`);
-  return rows.length ? rows.join("\n") : "(no memory yet: this is the first run, nothing has been measured)";
+  const playbook = (await recall(agent, "playbook", 1))[0];
+  const intel = await intelDigest();
+  const base = rows.length ? rows.join("\n") : "(no memory yet: this is the first run, nothing has been measured)";
+  return `${base}${playbook ? "\nCurrent playbook (your own rules from the last retrospective):\n" + playbook.content : ""}\nMarket intelligence:\n${intel}`;
 }
 
 // ───────────────────────── Growth ─────────────────────────

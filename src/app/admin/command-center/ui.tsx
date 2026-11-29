@@ -76,6 +76,9 @@ export function Stat({ label, value, sub }: { label: string; value: string; sub?
 export function SubNav() {
   const items = [
     ["/admin/command-center", "סקירה"],
+    ["/admin/command-center/intel", "מודיעין שוק ומתחרים"],
+    ["/admin/command-center/pipeline", "שותפים והסכמים"],
+    ["/admin/command-center/learning", "למידה וניסויים"],
     ["/admin/command-center/tasks", "משימות"],
     ["/admin/command-center/outbox", "Outbox (טיוטות)"],
     ["/admin/command-center/reports", "דוחות וציונים"],

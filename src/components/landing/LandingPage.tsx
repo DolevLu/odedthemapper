@@ -55,6 +55,27 @@ export async function LandingPage() {
 
   return (
     <div id="top" dir={copy.dir} className="flex flex-1 flex-col pb-20 md:pb-0" style={{ background: "#FFFFFF", color: "#111111" }}>
+      <script
+        type="application/ld+json"
+        // Structured data for search engines and AI assistants: the organisation, the product with its real price, and the FAQ shown on the page.
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              { "@type": "Organization", name: copy.brand, url: "https://travi.odedthemapper.com/" },
+              { "@type": "WebSite", name: copy.brand, url: "https://travi.odedthemapper.com/", inLanguage: lang },
+              {
+                "@type": "Product",
+                name: lang === "he" ? "טראבי: מפת טיול למדינה" : "Travi: trip map for a country",
+                description: copy.hero.sub,
+                brand: { "@type": "Brand", name: copy.brand },
+                offers: { "@type": "Offer", price: "49", priceCurrency: "ILS", availability: "https://schema.org/InStock", url: "https://travi.odedthemapper.com/#destinations" },
+              },
+              { "@type": "FAQPage", mainEntity: copy.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+            ],
+          }),
+        }}
+      />
       <TrackBeacon path="/" />
       <LandingHeader nav={copy.nav} brand={copy.brand} loggedIn={Boolean(session?.user?.id)} lang={lang} />
 
