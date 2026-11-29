@@ -165,6 +165,17 @@ export default async function CommandCenterPage() {
         </Card>
       </div>
 
+      <Card title="שמירה על עלות 0" className="mb-5">
+        <ul className="grid gap-2 text-sm md:grid-cols-2">
+          <li>🧠 <b>מודל ה-AI של הסוכנים:</b> Cloudflare Workers AI בחשבון החינמי. בחשבון חינמי אי אפשר לחייב: אחרי המכסה היומית הקריאה פשוט נכשלת. קריאות היום: {llmToday}/{LLM_DAILY_BUDGET}, סה״כ טוקנים: {totals.tokens.toLocaleString("en-US")}.</li>
+          <li>⏱️ <b>תזמון:</b> Cloudflare Worker חינמי (96 הפעלות ביום, המכסה החינמית היא 100,000).</li>
+          <li>🗄️ <b>מסד נתונים:</b> אותו מסד קיים. ניקוי שבועי של לוגים גולמיים ישנים כדי לא לחרוג מהמסלול החינמי.</li>
+          <li>🌐 <b>מקורות מידע:</b> דפים ציבוריים, ויקיפדיה והשלמות חיפוש של גוגל, בלי מפתחות ובלי תשלום.</li>
+          <li>📣 <b>פרסום:</b> דרך Chrome שלך בחשבונות הקיימים. אין שירות פרסום בתשלום.</li>
+          <li>🚫 <b>לא בשימוש בשום מקום בסוכנים:</b> מפתח Gemini, Google Maps, Stripe, כלי SEO בתשלום, פרסום ממומן.</li>
+        </ul>
+      </Card>
+
       <Card title="כמה עבודה נעשתה עד עכשיו" className="mb-5">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {counters.map(([l, v]) => (

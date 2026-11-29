@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/prisma";
-import { geminiGenerate } from "@/lib/gemini";
 import { getAgent, type AgentKey } from "@/lib/agents/registry";
 
 export type EventKind = "done" | "observation" | "proposal" | "blocked" | "handoff" | "decision" | "error";
@@ -79,8 +78,13 @@ export async function createTask(t: TaskInput): Promise<{ id: string; created: b
 }
 
 // ───────── LLM with a hard budget ─────────
-/** Total Gemini calls per Jerusalem day across all agents. The owner's rule is no paid actions, so this is a hard cap. */
-export const LLM_DAILY_BUDGET = 70;
+/** Total model calls per Jerusalem day across all agents. The owner's rule is no paid actions, so this is a hard cap. */
+export const LLM_DAILY_BUDGET = 60;
+
+/** The agents' model: Cloudflare Workers AI on the owner's FREE Cloudflare plan, reached through the free Worker
+ * "travi-agents-scheduler" (/llm). On the free plan Cloudflare stops serving when the daily free allowance is used, it
+ * cannot bill. The paid Gemini key is deliberately NOT used by agents anymore. */
+const LLM_URL = process.env.AGENTS_LLM_URL || "https://travi-agents-scheduler.dolevgames.workers.dev/llm";
 
 function dayStart(): Date {
   const now = new Date();
@@ -97,10 +101,11 @@ export async function llmCallsToday(): Promise<number> {
 
 export type LlmResult = { ok: true; text: string } | { ok: false; reason: "no_key" | "budget" | "failed" };
 
-/** One budgeted Gemini call for an agent. Counts against the daily budget and the agent's weekly allowance; writes
+/** One budgeted model call for an agent. Counts against the daily budget and the agent's weekly allowance; writes
  * the AgentRun row so cost and usage are visible. Returns ok:false (never throws) when blocked or failed. */
 export async function agentLlm(agentKey: AgentKey, taskId: string | null, system: string, user: string, opts?: { json?: boolean; maxTokens?: number }): Promise<LlmResult> {
-  if (!process.env.GEMINI_API_KEY) return { ok: false, reason: "no_key" };
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return { ok: false, reason: "no_key" };
   const def = getAgent(agentKey);
   const weekAgo = new Date(Date.now() - 7 * 86400000);
   const [today, weekly] = await Promise.all([
@@ -110,33 +115,31 @@ export async function agentLlm(agentKey: AgentKey, taskId: string | null, system
   if (today >= LLM_DAILY_BUDGET || (weekly._sum.llmCalls ?? 0) >= (def?.permissions.weeklyLlmCalls ?? 10)) return { ok: false, reason: "budget" };
 
   const started = Date.now();
-  const res = await geminiGenerate(
-    {
-      system_instruction: { parts: [{ text: `${def?.systemPrompt ?? ""}\n\n${system}` }] },
-      contents: [{ role: "user", parts: [{ text: user }] }],
-      generationConfig: { maxOutputTokens: opts?.maxTokens ?? 1800, temperature: 0.7, ...(opts?.json ? { responseMimeType: "application/json" } : {}) },
-    },
-    25000
-  );
   let text = "";
   let ok = false;
   let tokensIn = 0;
   let tokensOut = 0;
   let error: string | undefined;
   try {
-    if (res?.ok) {
-      const j = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[]; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number } };
-      text = j.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-      tokensIn = j.usageMetadata?.promptTokenCount ?? 0;
-      tokensOut = j.usageMetadata?.candidatesTokenCount ?? 0;
-      ok = text.length > 0;
+    const res = await fetch(LLM_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      body: JSON.stringify({ system: `${def?.systemPrompt ?? ""}\n\n${system}${opts?.json ? "\n\nReturn ONLY valid JSON, no markdown fences, no commentary." : ""}`, user, maxTokens: opts?.maxTokens ?? 1200 }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const j = (await res.json().catch(() => null)) as { ok?: boolean; text?: string; error?: string; usage?: { prompt_tokens?: number; completion_tokens?: number } } | null;
+    if (res.ok && j?.ok && j.text) {
+      text = j.text;
+      tokensIn = j.usage?.prompt_tokens ?? 0;
+      tokensOut = j.usage?.completion_tokens ?? 0;
+      ok = true;
     } else {
-      error = `gemini status ${res?.status ?? "unreachable"}`;
+      error = `workers-ai status ${res.status}: ${j?.error ?? "no text"}`.slice(0, 200);
     }
   } catch (e) {
     error = String(e).slice(0, 200);
   }
-  await prisma.agentRun.create({ data: { agentKey, taskId, model: "gemini", llmCalls: 1, tokensIn, tokensOut, durationMs: Date.now() - started, ok, error } });
+  await prisma.agentRun.create({ data: { agentKey, taskId, model: "workers-ai:mistral-small-3.1", llmCalls: 1, tokensIn, tokensOut, durationMs: Date.now() - started, ok, error } });
   return ok ? { ok: true, text } : { ok: false, reason: "failed" };
 }
 

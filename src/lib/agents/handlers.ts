@@ -202,8 +202,8 @@ const geoProbe: Handler = async ({ taskId }) => {
   const parsed = parseJson<{ answers: string[] }>(llm.text);
   const answers = parsed?.answers ?? [];
   const mentions = answers.map((a) => /travi|טראבי/i.test(a));
-  await remember("geo", "fact", "geo_probe", { engine: "Gemini only (no browsing)", questions: qs, mentioned: mentions, notUsedYet: ["ChatGPT", "Claude", "Perplexity", "Gemini with search"] }, `task:${taskId}`, 60);
-  await logEvent("geo", "observation", `Probe on Gemini: Travi mentioned in ${mentions.filter(Boolean).length}/${qs.length} answers`, "Only Gemini without browsing was tested. ChatGPT, Claude and Perplexity were not tested (no access).", { taskId });
+  await remember("geo", "fact", "geo_probe", { engine: "Mistral Small via Cloudflare Workers AI (no browsing)", questions: qs, mentioned: mentions, notUsedYet: ["ChatGPT", "Claude", "Perplexity", "Gemini", "any assistant with live search"] }, `task:${taskId}`, 60);
+  await logEvent("geo", "observation", `Probe on Mistral (Workers AI): Travi mentioned in ${mentions.filter(Boolean).length}/${qs.length} answers`, "Only Mistral without browsing was tested (the only free model the agents can use). ChatGPT, Claude, Gemini and Perplexity were not tested.", { taskId });
   return { ok: true, summary: `${mentions.filter(Boolean).length}/${qs.length} mentions`, result: { mentions } };
 };
 

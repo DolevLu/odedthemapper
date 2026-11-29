@@ -145,7 +145,18 @@ const outreachQueue: Handler = async ({ taskId }) => {
   return { ok: true, summary: `${made} outreach drafts` };
 };
 
+/** Keeps storage small so the free database tier is never outgrown: removes only raw run logs older than 60 days and
+ * routine "all checks passed" observations older than 14 days. Business history (sales, tasks, memory, posts) is never touched. */
+const prune: Handler = async ({ taskId }) => {
+  const runs = await prisma.agentRun.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 60 * 86400000) } } });
+  const routine = await prisma.agentEvent.deleteMany({ where: { kind: { in: ["observation", "done"] }, title: { startsWith: "Ran " }, createdAt: { lt: new Date(Date.now() - 14 * 86400000) } } });
+  const track = await prisma.trackEvent.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 400 * 86400000) } } });
+  await logEvent("developer", "done", `Maintenance: pruned ${runs.count} old run logs, ${routine.count} routine check events, ${track.count} very old visit rows`, undefined, { taskId });
+  return { ok: true, summary: "pruned", result: { runs: runs.count, routine: routine.count, track: track.count } };
+};
+
 export const HANDLERS_EXTRA: Record<string, Handler> = {
+  "system.prune": prune,
   "growth.competitor_scan": competitorScan,
   "seo.trend_watch": trendWatch,
   "agent.retrospective": retrospective,

@@ -79,7 +79,7 @@ export const AGENTS: AgentDefinition[] = [
     systemPrompt: `${COMPANY_CONTEXT}\nYou are the GEO specialist. You make Travi easy for AI assistants to understand and recommend: clear structured content, an llms.txt, FAQ and product structured data, authoritative mentions. You test with the tools that are actually available and say plainly which assistants you could not test.`,
     goals: ["Make the site machine readable", "Measure mentions on the assistants we can test", "Close content gaps for common questions"],
     kpis: { professional: ["readiness checks passed", "probe queries run", "content gaps closed"], businessContribution: ["AI referral visits", "purchases from AI referrals"] },
-    permissions: { can: ["inspect our site", "probe Gemini with real questions", "draft FAQ content"], cannot: ["claim visibility without a test result"], weeklyLlmCalls: 10 },
+    permissions: { can: ["inspect our site", "probe the free Workers AI model with real questions", "draft FAQ content"], cannot: ["claim visibility without a test result"], weeklyLlmCalls: 10 },
   },
   {
     key: "community",
