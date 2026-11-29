@@ -35,7 +35,7 @@ export const factsHash = (f: PageFacts) => createHash("sha1").update(JSON.string
 
 export async function fetchPage(url: string): Promise<{ ok: boolean; status: number; html: string }> {
   try {
-    const res = await fetch(url, { headers: { "user-agent": UA, accept: "text/html" }, signal: AbortSignal.timeout(15000), redirect: "follow" });
+    const res = await fetch(url, { headers: { "user-agent": UA, accept: "text/html" }, signal: AbortSignal.timeout(8000), redirect: "follow" });
     return { ok: res.ok, status: res.status, html: res.ok ? await res.text() : "" };
   } catch {
     return { ok: false, status: 0, html: "" };
@@ -45,8 +45,10 @@ export async function fetchPage(url: string): Promise<{ ok: boolean; status: num
 /** Scans every competitor once, stores one IntelItem per competitor and flags what changed since the last scan. */
 export async function scanCompetitors(agentKey: string) {
   const out: { name: string; ok: boolean; changed: boolean; facts?: PageFacts }[] = [];
-  for (const c of COMPETITORS) {
-    const page = await fetchPage(c.url);
+  const pages = await Promise.all(COMPETITORS.map((c) => fetchPage(c.url)));
+  for (let i = 0; i < COMPETITORS.length; i++) {
+    const c = COMPETITORS[i];
+    const page = pages[i];
     if (!page.ok) {
       out.push({ name: c.name, ok: false, changed: false });
       continue;
@@ -83,20 +85,22 @@ export async function destinationTrends(agentKey: string) {
   const end = new Date(Date.now() - 2 * 86400000);
   const start = new Date(end.getTime() - 27 * 86400000);
   const rows: { topic: string; recent: number; baseline: number; ratio: number }[] = [];
-  for (const t of TREND_TOPICS) {
-    try {
-      const res = await fetch(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(t)}/daily/${ymd(start)}/${ymd(end)}`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(12000) });
-      if (!res.ok) continue;
-      const j = (await res.json()) as { items: { views: number }[] };
-      const v = j.items.map((i) => i.views);
-      if (v.length < 14) continue;
-      const recent = v.slice(-7).reduce((a, b) => a + b, 0) / 7;
-      const baseline = v.slice(0, -7).reduce((a, b) => a + b, 0) / (v.length - 7);
-      rows.push({ topic: t, recent: Math.round(recent), baseline: Math.round(baseline), ratio: baseline ? Math.round((recent / baseline) * 100) / 100 : 1 });
-    } catch {
-      // skip this topic
-    }
-  }
+  await Promise.all(
+    TREND_TOPICS.map(async (t) => {
+      try {
+        const res = await fetch(`https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${encodeURIComponent(t)}/daily/${ymd(start)}/${ymd(end)}`, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(8000) });
+        if (!res.ok) return;
+        const j = (await res.json()) as { items: { views: number }[] };
+        const v = j.items.map((i) => i.views);
+        if (v.length < 14) return;
+        const recent = v.slice(-7).reduce((a, b) => a + b, 0) / 7;
+        const baseline = v.slice(0, -7).reduce((a, b) => a + b, 0) / (v.length - 7);
+        rows.push({ topic: t, recent: Math.round(recent), baseline: Math.round(baseline), ratio: baseline ? Math.round((recent / baseline) * 100) / 100 : 1 });
+      } catch {
+        // skip this topic
+      }
+    })
+  );
   rows.sort((a, b) => b.ratio - a.ratio);
   for (const r of rows) {
     await prisma.intelItem.create({
@@ -111,16 +115,18 @@ export const KEYWORD_SEEDS = ["טיול ל", "אפליקציה לתכנון טי
 /** What Hebrew speakers actually type: Google's public search suggestions for each seed. */
 export async function keywordSuggestions(agentKey: string) {
   const found: { seed: string; suggestions: string[] }[] = [];
-  for (const seed of KEYWORD_SEEDS) {
-    try {
-      const res = await fetch(`https://suggestqueries.google.com/complete/search?client=firefox&hl=he&q=${encodeURIComponent(seed)}`, { headers: { "user-agent": "Mozilla/5.0 (research)" }, signal: AbortSignal.timeout(10000) });
-      if (!res.ok) continue;
-      const j = (await res.json()) as [string, string[]];
-      found.push({ seed, suggestions: (j[1] ?? []).slice(0, 8) });
-    } catch {
-      // skip
-    }
-  }
+  await Promise.all(
+    KEYWORD_SEEDS.map(async (seed) => {
+      try {
+        const res = await fetch(`https://suggestqueries.google.com/complete/search?client=firefox&hl=he&q=${encodeURIComponent(seed)}`, { headers: { "user-agent": "Mozilla/5.0 (research)" }, signal: AbortSignal.timeout(8000) });
+        if (!res.ok) return;
+        const j = (await res.json()) as [string, string[]];
+        found.push({ seed, suggestions: (j[1] ?? []).slice(0, 8) });
+      } catch {
+        // skip
+      }
+    })
+  );
   for (const f of found) {
     await prisma.intelItem.create({ data: { agentKey, kind: "keyword", subject: f.seed, finding: f.suggestions.join(" | "), data: JSON.stringify(f), sourceUrl: "https://suggestqueries.google.com/" } });
   }

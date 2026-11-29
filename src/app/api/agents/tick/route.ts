@@ -12,7 +12,8 @@ async function handle(request: Request) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
-  const summary = await tick(45000);
+  // Stop starting new tasks after 25s: a single task (HTTP plus one model call) can take up to ~25s, and the function limit is 60s.
+  const summary = await tick(25000);
   return NextResponse.json({ ok: true, ...summary });
 }
 
