@@ -10,6 +10,8 @@ import { LandingHeader } from "./LandingHeader";
 import { LandingDestCard, LandingDestinations, BannerCta } from "./LandingDestinations";
 import { WorldMap } from "./WorldMap";
 import { TrackBeacon } from "./TrackBeacon";
+import { BundleProvider } from "./BundleContext";
+import { getPricing } from "@/lib/pricing";
 
 // Brand rule: white background, black text, purple as the accent (used for buttons, numbers and a few panels).
 const PURPLE = "#6D28D9";
@@ -47,13 +49,27 @@ function BuyButton({ children, className = "" }: { children: React.ReactNode; cl
  * header, full-bleed hero with chips, promo strip, "most loved" cards, option panel, story card, stats, banners
  * between destination segments, bubbles, FAQ, world map, contact, footer) in Travi's own content and brand colors. */
 export async function LandingPage() {
-  const [session, lang, all, poiCount] = await Promise.all([auth(), getLang(), getAllDestinations(), prisma.pointOfInterest.count()]);
-  const copy = getLandingCopy(lang);
+  const [session, lang, all, poiCount, pricing] = await Promise.all([auth(), getLang(), getAllDestinations(), prisma.pointOfInterest.count(), getPricing()]);
+  const copy = getLandingCopy(lang, pricing.data);
+  const offerPrice = String(pricing.data.singleCents / 100);
   const destinations = all.filter((d) => d.status !== "draft");
   const loved = destinations.filter((d) => d.isBestSeller).slice(0, 4);
   const pois = `${(Math.floor(poiCount / 1000) * 1000).toLocaleString("en-US")}+`;
 
+  const bundleStrings = {
+    add: copy.bundle.add,
+    added: copy.bundle.added,
+    full: copy.bundle.full,
+    barCount: copy.bundle.barCount,
+    total: copy.bundle.total,
+    saveWord: copy.bundle.saveWord,
+    nudge: copy.bundle.nudge,
+    cta: copy.bundle.cta,
+    clear: copy.bundle.clear,
+  };
+
   return (
+    <BundleProvider strings={bundleStrings} pricing={pricing.data}>
     <div id="top" dir={copy.dir} className="flex flex-1 flex-col pb-20 md:pb-0" style={{ background: "#FFFFFF", color: "#111111" }}>
       <script
         type="application/ld+json"
@@ -69,7 +85,7 @@ export async function LandingPage() {
                 name: lang === "he" ? "טראבי: מפת טיול למדינה" : "Travi: trip map for a country",
                 description: copy.hero.sub,
                 brand: { "@type": "Brand", name: copy.brand },
-                offers: { "@type": "Offer", price: "49", priceCurrency: "ILS", availability: "https://schema.org/InStock", url: "https://travi.odedthemapper.com/#destinations" },
+                offers: copy.pricing.cards.map((c) => ({ "@type": "Offer", name: c.name, price: c.count === 1 ? offerPrice : String(c.price.replace(/[^0-9.]/g, "")), priceCurrency: "ILS", availability: "https://schema.org/InStock", url: "https://travi.odedthemapper.com/#destinations" })),
               },
               { "@type": "FAQPage", mainEntity: copy.faq.items.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
             ],
@@ -191,6 +207,32 @@ export async function LandingPage() {
         </ul>
       </section>
 
+      {/* PRICING: bundles */}
+      <section id="pricing" className="mx-auto w-full max-w-5xl scroll-mt-20 px-4 pb-6 pt-4">
+        <SectionTitle sub={copy.pricing.sub}>{copy.pricing.title}</SectionTitle>
+        <div className="grid gap-4 md:grid-cols-3">
+          {copy.pricing.cards.map((c) => (
+            <a
+              key={c.count}
+              href="#destinations"
+              className={`relative flex flex-col items-center rounded-[2rem] p-6 text-center transition hover:-translate-y-1 ${c.highlight ? "text-white shadow-xl" : "bg-white shadow-sm ring-1 ring-black/10"}`}
+              style={c.highlight ? { background: PURPLE } : undefined}
+            >
+              {c.badge && (
+                <span className={`absolute -top-3 rounded-full px-3 py-1 text-xs font-extrabold ${c.highlight ? "bg-white text-black" : "text-white"}`} style={c.highlight ? undefined : { background: PURPLE }}>
+                  {c.badge}
+                </span>
+              )}
+              <p className="text-lg font-extrabold">{c.name}</p>
+              <p className="mt-2 text-6xl font-extrabold leading-none">{c.price}</p>
+              <p className={`mt-2 text-sm font-semibold ${c.highlight ? "opacity-90" : "text-neutral-600"}`}>{c.per}</p>
+              {c.save && <p className={`mt-2 rounded-full px-3 py-1 text-xs font-extrabold ${c.highlight ? "bg-white/20" : "bg-emerald-50 text-emerald-700"}`}>{c.save}</p>}
+            </a>
+          ))}
+        </div>
+        <p className="mt-4 text-center text-sm font-semibold text-neutral-600">{copy.pricing.how}</p>
+      </section>
+
       {/* STORY / PAIN */}
       <section className="mx-auto w-full max-w-6xl px-3 py-6">
         <div className="grid items-center gap-8 rounded-[2.5rem] bg-black p-6 text-white shadow-lg sm:p-10 lg:grid-cols-[1fr_auto]">
@@ -219,7 +261,7 @@ export async function LandingPage() {
         {[
           { v: pois, l: copy.stats.pois },
           { v: String(destinations.length), l: copy.stats.destinations },
-          { v: "₪49", l: copy.stats.price },
+          { v: copy.pricing.cards[0].price, l: copy.stats.price },
         ].map((s) => (
           <div key={s.l} className="rounded-3xl py-8 text-center ring-1 ring-black/10" style={{ background: TINT }}>
             <p dir="ltr" className="text-5xl font-extrabold" style={{ color: PURPLE }}>
@@ -408,5 +450,6 @@ export async function LandingPage() {
         </a>
       </div>
     </div>
+    </BundleProvider>
   );
 }

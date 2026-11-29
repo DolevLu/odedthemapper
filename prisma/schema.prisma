@@ -1357,3 +1357,18 @@ model IntelItem {
   @@index([kind, subject, createdAt])
   @@index([createdAt])
 }
+
+/// Versioned storefront configuration that the CEO / UI-UX / Growth agents may change on their own (within the
+/// guardrails in lib/pricing.ts): bundle tiers and prices, which tier is highlighted, and landing copy overrides.
+/// Every change is a new row (history kept); rolling back = activating an older row. The highest active version is live.
+model PricingConfig {
+  id        String   @id @default(cuid())
+  version   Int      @unique
+  active    Boolean  @default(true)
+  config    String // JSON: { singleCents, tiers: [{count, cents}], highlightCount, copy: { he: {...}, en: {...} } }
+  reason    String
+  changedBy String // agent key, "owner" or "system"
+  createdAt DateTime @default(now())
+
+  @@index([active, version])
+}

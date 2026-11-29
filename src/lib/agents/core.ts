@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getAgent, type AgentKey } from "@/lib/agents/registry";
+import { formatIlsShort, getPricing, priceForCount } from "@/lib/pricing";
 
 export type EventKind = "done" | "observation" | "proposal" | "blocked" | "handoff" | "decision" | "error";
 
@@ -114,6 +115,8 @@ export async function agentLlm(agentKey: AgentKey, taskId: string | null, system
   ]);
   if (today >= LLM_DAILY_BUDGET || (weekly._sum.llmCalls ?? 0) >= (def?.permissions.weeklyLlmCalls ?? 10)) return { ok: false, reason: "budget" };
 
+  const live = (await getPricing()).data;
+  const liveLine = `LIVE STOREFRONT (always use these, they override any older price mentioned elsewhere): one country ${formatIlsShort(live.singleCents)}${live.tiers.map((x) => `, ${x.count} countries ${formatIlsShort(priceForCount(live, x.count))}`).join("")}. One-time payment, access forever, 3 AI uses per country.`;
   const started = Date.now();
   let text = "";
   let ok = false;
@@ -124,7 +127,7 @@ export async function agentLlm(agentKey: AgentKey, taskId: string | null, system
     const res = await fetch(LLM_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${secret}`, "content-type": "application/json" },
-      body: JSON.stringify({ system: `${def?.systemPrompt ?? ""}\n\n${system}${opts?.json ? "\n\nReturn ONLY valid JSON, no markdown fences, no commentary." : ""}`, user, maxTokens: opts?.maxTokens ?? 1200 }),
+      body: JSON.stringify({ system: `${def?.systemPrompt ?? ""}\n\n${liveLine}\n\n${system}${opts?.json ? "\n\nReturn ONLY valid JSON, no markdown fences, no commentary." : ""}`, user, maxTokens: opts?.maxTokens ?? 1200 }),
       signal: AbortSignal.timeout(25000),
     });
     const j = (await res.json().catch(() => null)) as { ok?: boolean; text?: string; error?: string; usage?: { prompt_tokens?: number; completion_tokens?: number } } | null;

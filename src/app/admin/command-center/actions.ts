@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { logEvent } from "@/lib/agents/core";
 import { tick } from "@/lib/agents/runtime";
 import type { AgentKey } from "@/lib/agents/registry";
+import { rollbackPricing } from "@/lib/pricing";
 
 async function requireAdmin() {
   const session = await auth();
@@ -43,4 +44,13 @@ export async function runTickNow() {
   const res = await tick(40000);
   revalidatePath("/admin/command-center", "layout");
   return res;
+}
+
+/** Owner rollback of the storefront to an earlier version (written as a new version, history is kept). */
+export async function rollbackStorefront(version: number) {
+  await requireAdmin();
+  await rollbackPricing(version, "owner rollback from the dashboard", "owner");
+  await logEvent("ceo", "decision", `Owner rolled the storefront back to v${version}`);
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/command-center", "layout");
 }

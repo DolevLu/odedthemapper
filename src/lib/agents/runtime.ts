@@ -26,6 +26,7 @@ const SCHEDULE: Sched[] = [
   { agent: "geo", kind: "geo.probe", title: "Probe AI assistants for Travi mentions", every: "weekday", days: [5], afterHour: 8, scores: { sales: 4, revenue: 3, urgency: 3, effort: 3 } },
   { agent: "uiux", kind: "uiux.conversion_review", title: "Conversion review and experiments", every: "weekday", days: [0], afterHour: 9, scores: { sales: 8, revenue: 7, urgency: 6, effort: 5 } },
   { agent: "ceo", kind: "ceo.weekly_report", title: "Weekly management report", every: "weekday", days: [6], afterHour: 18, scores: { sales: 8, revenue: 6, urgency: 8, effort: 5 } },
+  { agent: "ceo", kind: "ceo.pricing_review", title: "Review pricing, packages and landing copy (free hand)", every: "weekday", days: [0], afterHour: 10, scores: { sales: 9, revenue: 9, urgency: 6, effort: 4 } },
   { agent: "developer", kind: "system.prune", title: "Maintenance: prune old raw logs", every: "weekday", days: [5], afterHour: 3, scores: { sales: 1, revenue: 1, urgency: 2, effort: 1 } },
   { agent: "growth", kind: "growth.competitor_scan", title: "Scan competitors' public pages", every: "weekday", days: [1, 4], afterHour: 9, scores: { sales: 7, revenue: 6, urgency: 5, effort: 4 } },
   { agent: "seo", kind: "seo.trend_watch", title: "Market watch: destination interest and search suggestions", every: "day", afterHour: 8, scores: { sales: 6, revenue: 5, urgency: 5, effort: 3 } },

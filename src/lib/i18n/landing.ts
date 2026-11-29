@@ -4,7 +4,7 @@ import type { Lang } from "@/lib/i18n/dictionary";
 
 export type LandingCopy = ReturnType<typeof buildHe>;
 
-const price = (lang: Lang) => (lang === "en" ? "₪49" : "₪49");
+const price = (lang: Lang) => (lang === "en" ? "{P}" : "{P}");
 
 function buildHe() {
   return {
@@ -13,15 +13,15 @@ function buildHe() {
     nav: { destinations: "יעדים", features: "מה מקבלים", how: "איך זה עובד", faq: "שאלות", contact: "צור קשר", login: "התחברות", myMap: "המפה שלי" },
     hero: {
       titleA: "תנחתו כשהכל כבר מתוכנן.",
-      titleB: "₪49 בלבד.",
+      titleB: "{P} בלבד.",
       sub: "המפה, המסלול והעוזר החכם של המדינה שלכם - במקום אחד. בלי 14 לשוניות פתוחות, בלי לחפש בקבוצות, בלי לפספס את המקום הכי טוב.",
-      chips: ["₪49 חד פעמי · בלי מנוי", "הגישה שלכם לתמיד", "כניסה מיד אחרי התשלום"],
+      chips: ["{P} חד פעמי · בלי מנוי", "הגישה שלכם לתמיד", "כניסה מיד אחרי התשלום"],
       cta: "אני רוצה את המפה שלי",
     },
-    promo: { text: "⚡ ₪49 בלבד למדינה - פחות מארוחה אחת בחו״ל. והגישה נשארת שלכם לתמיד.", cta: "בחרו מדינה" },
-    loved: { title: "היעדים הכי מבוקשים ✨", buy: "קבלו את המפה", cta: "קבלו את המפה · ₪49" },
+    promo: { text: "⚡ {P} בלבד למדינה - פחות מארוחה אחת בחו״ל. והגישה נשארת שלכם לתמיד.", cta: "בחרו מדינה" },
+    loved: { title: "היעדים הכי מבוקשים ✨", buy: "קבלו את המפה", cta: "קבלו את המפה · {P}" },
     offer: {
-      title: "כל מה שמקבלים ב-₪49",
+      title: "כל מה שמקבלים ב-{P}",
       sub: "תשלום אחד. כל האפליקציה למדינה שבחרתם.",
       items: [
         "המפה המלאה: מאות נקודות מומלצות לפי קטגוריות - אוכל, אטרקציות, טבע",
@@ -31,14 +31,38 @@ function buildHe() {
         "עובד גם בלי אינטרנט - המפה שמורה אצלכם במכשיר",
         "אלבום, הוצאות ורשימת ציוד - הכל במקום אחד",
       ],
-      price: "₪49",
+      price: "{P}",
       priceNote: "תשלום חד פעמי · למדינה",
-      perDay: "בטיול של שבוע זה ₪7 ליום.",
+      perDay: "בטיול של שבוע זה {P7} ליום.",
       compare: "פחות מארוחת צהריים אחת בחו״ל - וזה מונע ממכם לפספס את המקום שכולם מדברים עליו.",
       trust: ["🔒 תשלום מאובטח", "♾️ גישה לתמיד", "🚫 בלי מנוי ובלי חיוב חוזר", "⚡ כניסה מיד אחרי התשלום"],
       cta: "אני רוצה את המפה שלי",
     },
-    sticky: { text: "₪49 · כל המדינה במקום אחד", cta: "בחרו מדינה" },
+    sticky: { text: "{P} · כל המדינה במקום אחד", cta: "בחרו מדינה" },
+    pricing: {
+      title: "כמה מדינות בטיול? ככה זה יוצא יותר זול",
+      sub: "תשלום אחד לכל החבילה. כל מדינה נשארת שלכם לתמיד, עם 3 שימושי AI משלה.",
+      how: "בחרו מדינות בכרטיסים למטה ולחצו על ״הוסיפו לחבילה״. המחיר מתעדכן מיד.",
+      cta: "בחרו מדינות",
+      badge: "הכי משתלם",
+      one: "מדינה אחת",
+      forOne: "לטיול ליעד אחד",
+      many: ["", "", "חבילת שתי מדינות", "חבילת שלוש מדינות", "חבילת ארבע מדינות", "חבילת חמש מדינות"],
+      perCountry: "למדינה",
+      saveWord: "חוסכים",
+      cards: [] as { count: number; name: string; price: string; per: string; save: string; badge: string; highlight: boolean }[],
+    },
+    bundle: {
+      add: "＋ הוסיפו לחבילה",
+      added: "✓ בחבילה",
+      full: "החבילה מלאה",
+      barCount: ["מדינה אחת בחבילה", "שתי מדינות בחבילה", "שלוש מדינות בחבילה", "ארבע מדינות בחבילה", "חמש מדינות בחבילה"],
+      total: "סה״כ",
+      saveWord: "חוסכים",
+      nudge: "עוד מדינה אחת ב-{X} בלבד",
+      cta: "לתשלום",
+      clear: "ניקוי",
+    },
     kinds: {
       title: "ככה נראה טיול בלי בלגן",
       sub: "שלושה דברים שישנו לכם את הטיול - וכולם כלולים.",
@@ -79,7 +103,7 @@ function buildHe() {
       live: { title: "טראבי לייב 🧭", body: "מה פתוח עכשיו, מה לידכם ומה מזג האוויר - הכל במסך אחד כשאתם בדרך.", cta: "לראות איך" },
       phrase: { title: "שיחון בשפה המקומית 🗣️", body: "המשפטים שבאמת צריך - עם הקראה בשפה של המדינה.", cta: "לבחירת מדינה" },
     },
-    all: { title: "בחרו את היעד שלכם", available: "יעדים זמינים · ₪49 לכל אחד", more: "הצגת עוד יעדים", less: "הצגת פחות", from: "₪49 חד פעמי", points: "נקודות", get: "אני רוצה את המפה" },
+    all: { title: "בחרו את היעד שלכם", available: "יעדים זמינים · {P} לכל אחד", more: "הצגת עוד יעדים", less: "הצגת פחות", from: "{P} חד פעמי", points: "נקודות", get: "אני רוצה את המפה" },
     missing: { title: "לא מצאתם את היעד שלכם? 🌍", body: "ספרו לנו לאן אתם נוסעים - נוסיף את היעדים שהכי מבקשים.", cta: "ספרו לנו" },
     english: { title: "טראבי זמין גם באנגלית 🇬🇧", body: "אפשר להחליף שפה בכל רגע - מתאים גם לחברים שלא קוראים עברית.", cta: "ל-English" },
     big: { title: "המדינה הכי מבוקשת", cta: "לפתוח את המפה" },
@@ -87,7 +111,7 @@ function buildHe() {
       title: "איך זה עובד?",
       steps: [
         { icon: "🌍", title: "בוחרים מדינה", body: "עוברים על היעדים ובוחרים את זה שאתם נוסעים אליו." },
-        { icon: "💳", title: "משלמים ₪49 פעם אחת", body: "תשלום מאובטח. בלי מנוי, בלי חיוב חודשי." },
+        { icon: "💳", title: "משלמים {P} פעם אחת", body: "תשלום מאובטח. בלי מנוי, בלי חיוב חודשי." },
         { icon: "🗺️", title: "נכנסים ישר למפה", body: "אחרי התשלום מועברים אוטומטית למפה של המדינה, עם המשתמש שלכם." },
       ],
     },
@@ -119,20 +143,20 @@ function buildHe() {
     faq: {
       title: "שאלות ותשובות",
       items: [
-        { q: "כמה זה עולה?", a: "₪49 למדינה, בתשלום אחד. אין מנוי ואין חיוב חוזר. בטיול של שבוע זה ₪7 ליום." },
+        { q: "כמה זה עולה?", a: "{P} למדינה, בתשלום אחד. אין מנוי ואין חיוב חוזר. בטיול של שבוע זה {P7} ליום." },
         { q: "למה זה שווה את זה?", a: "כי במקום שעות של חיפוש וקריאה, אתם מקבלים מפה מסודרת שמראה מה שווה לראות ואיפה לאכול - ולא מפספסים את הדברים שבגללם נסעתם." },
-        { q: "מה כלול ב-₪49?", a: "כל האפליקציה למדינה שבחרתם: מפה, מסלול, טראבי לייב, שיחון, אלבום, הוצאות, רשימת ציוד ועוד. הגישה למדינה נשארת לתמיד." },
+        { q: "מה כלול ב-{P}?", a: "כל האפליקציה למדינה שבחרתם: מפה, מסלול, טראבי לייב, שיחון, אלבום, הוצאות, רשימת ציוד ועוד. הגישה למדינה נשארת לתמיד." },
         { q: "מה זה ״3 שימושי AI״?", a: "כל מדינה כוללת 3 שימושים בתכונות ה-AI (שאלה לטראבי, הצעות מקומות, בניית מסלול חכמה). כל שאר האפליקציה ללא הגבלה." },
         { q: "מה קורה אחרי התשלום?", a: "מועברים אוטומטית ישר למפה של המדינה ששילמתם עליה, עם המשתמש שלכם. אפשר לחזור אליה בכל רגע." },
         { q: "אפשר לראות את האפליקציה לפני שקונים?", a: "אפשר לראות כאן את המסכים, את היעדים ואת הפיצ׳רים. הכניסה לאפליקציה עצמה נפתחת אחרי רכישת מדינה." },
-        { q: "רוצים כמה מדינות?", a: "כל מדינה נרכשת בנפרד ב-₪49, ואפשר להוסיף עוד מדינה בכל רגע." },
+        { q: "רוצים כמה מדינות?", a: "כן. {BUNDLES} אפשר גם להוסיף מדינה נוספת בכל רגע." },
         { q: "זה עובד בלי אינטרנט?", a: "כן, אפשר לשמור את המפה למכשיר ולהשתמש בה גם בלי קליטה." },
         { q: "יש בעיה או שאלה?", a: "כתבו לנו מהטופס למטה ונחזור אליכם." },
       ],
     },
     world: { title: "איזה יעדים יש לנו?", sub: "המדינות המסומנות כבר זמינות באפליקציה" },
     contact: { title: "יש לכם שאלה? נשמח לשמוע", sub: "כתבו לנו ונחזור אליכם.", name: "שם", email: "אימייל", msg: "הודעה", send: "פתיחת מייל לשליחה" },
-    final: { title: "הטיול הבא שלכם יכול להיות בלי בלגן", body: "בחרו מדינה, שלמו ₪49 פעם אחת - ותיכנסו ישר למפה שלכם. בלי מנוי, בלי הפתעות.", cta: "אני רוצה את המפה שלי" },
+    final: { title: "הטיול הבא שלכם יכול להיות בלי בלגן", body: "בחרו מדינה, שלמו {P} פעם אחת - ותיכנסו ישר למפה שלכם. בלי מנוי, בלי הפתעות.", cta: "אני רוצה את המפה שלי" },
     footer: { tagline: "המפה שמארגנת את הטיול שלכם.", explore: "גלו", account: "חשבון", legal: "משפטי", destinations: "יעדים", guide: "מדריך", myAccount: "החשבון שלי", delete: "מחיקת חשבון", privacy: "מדיניות פרטיות", contact: "צור קשר", rights: "כל הזכויות שמורות" },
     gate: {
       kicker: "המפה של",
@@ -157,15 +181,15 @@ function buildEn(): LandingCopy {
     nav: { destinations: "Destinations", features: "What you get", how: "How it works", faq: "FAQ", contact: "Contact", login: "Log in", myMap: "My map" },
     hero: {
       titleA: "Land with the trip already planned.",
-      titleB: "Just ₪49.",
+      titleB: "Just {P}.",
       sub: "The map, the route and the smart assistant for your country - in one place. No 14 open tabs, no digging through group chats, no missing the best spot.",
-      chips: ["₪49 one-time · no subscription", "Yours forever", "Instant access after payment"],
+      chips: ["{P} one-time · no subscription", "Yours forever", "Instant access after payment"],
       cta: "I want my map",
     },
-    promo: { text: "⚡ Just ₪49 per country - less than one meal abroad. And it's yours forever.", cta: "Choose a country" },
-    loved: { title: "The most requested destinations ✨", buy: "Get the map", cta: "Get the map · ₪49" },
+    promo: { text: "⚡ Just {P} per country - less than one meal abroad. And it's yours forever.", cta: "Choose a country" },
+    loved: { title: "The most requested destinations ✨", buy: "Get the map", cta: "Get the map · {P}" },
     offer: {
-      title: "Everything you get for ₪49",
+      title: "Everything you get for {P}",
       sub: "One payment. The whole app for the country you pick.",
       items: [
         "The full map: hundreds of recommended spots by category - food, sights, nature",
@@ -175,14 +199,38 @@ function buildEn(): LandingCopy {
         "Works offline - the map is saved on your device",
         "Album, expenses and a packing list - all in one place",
       ],
-      price: "₪49",
+      price: "{P}",
       priceNote: "One-time payment · per country",
-      perDay: "On a one-week trip that's ₪7 a day.",
+      perDay: "On a one-week trip that's {P7} a day.",
       compare: "Less than one lunch abroad - and it keeps you from missing the spot everyone talks about.",
       trust: ["🔒 Secure payment", "♾️ Yours forever", "🚫 No subscription, no recurring charge", "⚡ Instant access after payment"],
       cta: "I want my map",
     },
-    sticky: { text: "₪49 · a whole country in one place", cta: "Choose a country" },
+    sticky: { text: "{P} · a whole country in one place", cta: "Choose a country" },
+    pricing: {
+      title: "Several countries on the trip? It gets cheaper",
+      sub: "One payment for the whole bundle. Every country stays yours forever, with its own 3 AI uses.",
+      how: "Pick countries on the cards below and tap \"Add to bundle\". The price updates instantly.",
+      cta: "Pick countries",
+      badge: "Best value",
+      one: "One country",
+      forOne: "for a single destination",
+      many: ["", "", "Two country bundle", "Three country bundle", "Four country bundle", "Five country bundle"],
+      perCountry: "per country",
+      saveWord: "Save",
+      cards: [] as { count: number; name: string; price: string; per: string; save: string; badge: string; highlight: boolean }[],
+    },
+    bundle: {
+      add: "＋ Add to bundle",
+      added: "✓ In bundle",
+      full: "Bundle full",
+      barCount: ["1 country in your bundle", "2 countries in your bundle", "3 countries in your bundle", "4 countries in your bundle", "5 countries in your bundle"],
+      total: "Total",
+      saveWord: "You save",
+      nudge: "One more country for just {X}",
+      cta: "Checkout",
+      clear: "Clear",
+    },
     kinds: {
       title: "What a trip without the chaos looks like",
       sub: "Three things that change your trip - all included.",
@@ -223,7 +271,7 @@ function buildEn(): LandingCopy {
       live: { title: "Travi Live 🧭", body: "What's open now, what's near you and the weather - all on one screen while you're out.", cta: "See how" },
       phrase: { title: "A phrasebook in the local language 🗣️", body: "The phrases you really need - with audio in the country's language.", cta: "Choose a country" },
     },
-    all: { title: "Choose your destination", available: "destinations available · ₪49 each", more: "Show more destinations", less: "Show fewer", from: "₪49 one-time", points: "spots", get: "I want the map" },
+    all: { title: "Choose your destination", available: "destinations available · {P} each", more: "Show more destinations", less: "Show fewer", from: "{P} one-time", points: "spots", get: "I want the map" },
     missing: { title: "Can't find your destination? 🌍", body: "Tell us where you're headed - we add the most requested ones.", cta: "Tell us" },
     english: { title: "Travi also speaks Hebrew 🇮🇱", body: "Switch language any time - great for friends who prefer another language.", cta: "עברית" },
     big: { title: "The most requested country", cta: "Open the map" },
@@ -231,7 +279,7 @@ function buildEn(): LandingCopy {
       title: "How does it work?",
       steps: [
         { icon: "🌍", title: "Pick a country", body: "Browse the destinations and choose the one you're travelling to." },
-        { icon: "💳", title: "Pay ₪49 once", body: "Secure payment. No subscription, no monthly charge." },
+        { icon: "💳", title: "Pay {P} once", body: "Secure payment. No subscription, no monthly charge." },
         { icon: "🗺️", title: "Jump straight into the map", body: "After paying you're taken automatically to that country's map, signed in as you." },
       ],
     },
@@ -263,20 +311,20 @@ function buildEn(): LandingCopy {
     faq: {
       title: "Questions & answers",
       items: [
-        { q: "How much does it cost?", a: "₪49 per country, in a single payment. There's no subscription and no recurring charge. On a one-week trip that's ₪7 a day." },
+        { q: "How much does it cost?", a: "{P} per country, in a single payment. There's no subscription and no recurring charge. On a one-week trip that's {P7} a day." },
         { q: "Why is it worth it?", a: "Because instead of hours of searching and reading, you get an organised map of what's worth seeing and where to eat - so you don't miss the things you travelled for." },
-        { q: "What's included in ₪49?", a: "The whole app for the country you pick: map, route, Travi Live, phrasebook, album, expenses, packing list and more. Access to that country stays forever." },
+        { q: "What's included in {P}?", a: "The whole app for the country you pick: map, route, Travi Live, phrasebook, album, expenses, packing list and more. Access to that country stays forever." },
         { q: "What are the \"3 AI uses\"?", a: "Each country includes 3 uses of the AI features (asking Travi, place suggestions, the smart route builder). Everything else in the app is unlimited." },
         { q: "What happens after I pay?", a: "You're taken automatically to the map of the country you paid for, signed in as you. You can come back any time." },
         { q: "Can I see the app before buying?", a: "You can see the screens, the destinations and the features here. The app itself opens after you buy a country." },
-        { q: "Want several countries?", a: "Each country is bought separately for ₪49, and you can add another any time." },
+        { q: "Want several countries?", a: "Yes. {BUNDLES} You can also add another country any time." },
         { q: "Does it work without internet?", a: "Yes - save the map to your device and use it with no signal." },
         { q: "A problem or a question?", a: "Write to us with the form below and we'll get back to you." },
       ],
     },
     world: { title: "Which destinations do we have?", sub: "Highlighted countries are already available in the app" },
     contact: { title: "Have a question? We'd love to hear it", sub: "Write to us and we'll get back to you.", name: "Name", email: "Email", msg: "Message", send: "Open email to send" },
-    final: { title: "Your next trip can be chaos-free", body: "Pick a country, pay ₪49 once - and step straight into your map. No subscription, no surprises.", cta: "I want my map" },
+    final: { title: "Your next trip can be chaos-free", body: "Pick a country, pay {P} once - and step straight into your map. No subscription, no surprises.", cta: "I want my map" },
     footer: { tagline: "The map that organises your trip.", explore: "Explore", account: "Account", legal: "Legal", destinations: "Destinations", guide: "Guide", myAccount: "My account", delete: "Delete account", privacy: "Privacy policy", contact: "Contact", rights: "All rights reserved" },
     gate: {
       kicker: "The map of",
@@ -294,6 +342,48 @@ function buildEn(): LandingCopy {
   };
 }
 
-export function getLandingCopy(lang: Lang): LandingCopy {
-  return lang === "en" ? buildEn() : buildHe();
+import { DEFAULT_PRICING, GUARDRAILS, formatIlsShort, maxCount, priceForCount, priceTokens, savingsForCount, type PricingData } from "@/lib/pricingCore";
+
+function fill<T>(v: T, tokens: Record<string, string>): T {
+  if (typeof v === "string") {
+    let s: string = v;
+    for (const [k, val] of Object.entries(tokens)) s = s.split(k).join(val);
+    return s as unknown as T;
+  }
+  if (Array.isArray(v)) return v.map((x) => fill(x, tokens)) as unknown as T;
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, fill(x, tokens)])) as T;
+  return v; // functions and numbers stay as they are
+}
+
+/** Landing copy with the LIVE pricing (from the database, changeable by the agents) and any copy overrides they set. */
+export function getLandingCopy(lang: Lang, pricing: PricingData = DEFAULT_PRICING): LandingCopy {
+  const base = lang === "en" ? buildEn() : buildHe();
+  const tokens = priceTokens(pricing);
+  const he = lang !== "en";
+  const names = base.pricing.many;
+  const bundlesText = pricing.tiers
+    .map((x) => (he ? `${names[x.count]?.replace("חבילת ", "") ?? x.count + " מדינות"} ב-${formatIlsShort(x.cents)} (${formatIlsShort(Math.round(x.cents / x.count))} למדינה)` : `${x.count} countries for ${formatIlsShort(x.cents)} (${formatIlsShort(Math.round(x.cents / x.count))} each)`))
+    .join(he ? ", " : ", ");
+  tokens["{BUNDLES}"] = he ? `אפשר לקנות חבילות: ${bundlesText}.` : `Bundles available: ${bundlesText}.`;
+  tokens["{MAX}"] = String(maxCount(pricing));
+  const copy = fill(base, tokens);
+
+  const tiers = [1, ...pricing.tiers.map((x) => x.count).sort((a, b) => a - b)];
+  copy.pricing.cards = tiers.map((n) => ({
+    count: n,
+    name: n === 1 ? copy.pricing.one : copy.pricing.many[n] ?? `${n}`,
+    price: formatIlsShort(priceForCount(pricing, n)),
+    per: n === 1 ? copy.pricing.forOne : `${formatIlsShort(Math.round(priceForCount(pricing, n) / n))} ${copy.pricing.perCountry}`,
+    save: n === 1 ? "" : `${copy.pricing.saveWord} ${formatIlsShort(savingsForCount(pricing, n))}`,
+    badge: n === pricing.highlightCount ? copy.pricing.badge : "",
+    highlight: n === pricing.highlightCount,
+  }));
+
+  const o = pricing.copy?.[he ? "he" : "en"];
+  if (o?.heroA) copy.hero.titleA = fill(o.heroA, tokens);
+  if (o?.heroB) copy.hero.titleB = fill(o.heroB, tokens);
+  if (o?.heroSub) copy.hero.sub = fill(o.heroSub, tokens);
+  if (o?.promo) copy.promo.text = fill(o.promo, tokens);
+  void GUARDRAILS;
+  return copy;
 }

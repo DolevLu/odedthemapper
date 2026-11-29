@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getLandingCopy } from "@/lib/i18n/landing";
+import { getPricing } from "@/lib/pricing";
 import { proxiedImageUrl } from "@/lib/imageProxy";
 import { destName, destTagline } from "@/lib/i18n/content";
 import type { Lang } from "@/lib/i18n/dictionary";
@@ -10,8 +11,8 @@ type GateDestination = { slug: string; name: string; tagline: string | null; her
 /** What anyone without that country sees at /trip/<slug>/...: the destination, the ₪49 price, what's inside and a
  * few screens - never the platform itself. Buying goes through /buy/<slug> (sign up first if needed) and lands back
  * in the platform. */
-export function CountryGate({ destination, isLoggedIn, lang }: { destination: GateDestination; isLoggedIn: boolean; lang: Lang }) {
-  const copy = getLandingCopy(lang);
+export async function CountryGate({ destination, isLoggedIn, lang }: { destination: GateDestination; isLoggedIn: boolean; lang: Lang }) {
+  const copy = getLandingCopy(lang, (await getPricing()).data);
   const g = copy.gate;
   const name = destName(lang, destination.slug, destination.name);
   const buy = `/buy/${destination.slug}`;

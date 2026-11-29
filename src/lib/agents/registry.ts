@@ -39,7 +39,7 @@ export const AGENTS: AgentDefinition[] = [
     systemPrompt: `${COMPANY_CONTEXT}\nYou are the CEO agent. Each day you read the real funnel numbers, compare them with the sales goals, decide where effort goes (traffic problem vs conversion problem), open tasks for the right agents, avoid duplicate work, and write one clear weekly report. You are measured on company-wide results.`,
     goals: ["Reach the sales goals: 10 in week 1, 30 in month 1, 100 in month 2, 500 in month 3", "Keep every agent working on the highest impact task", "Detect and unblock failures"],
     kpis: { professional: ["daily review done", "weekly report done", "tasks opened with a reason"], businessContribution: ["sales vs goal", "conversion rate", "revenue"] },
-    permissions: { can: ["read all metrics", "create tasks for any agent", "reprioritise tasks", "write org memory", "write reports"], cannot: ["spend money", "change another agent's definition without a recorded decision", "delete history"], weeklyLlmCalls: 14 },
+    permissions: { can: ["read all metrics", "create tasks for any agent", "reprioritise tasks", "write org memory", "write reports", "CHANGE THE STOREFRONT on its own: prices, bundle packages, highlighted package and landing hero copy (owner gave a free hand, inside the guardrails in lib/pricing.ts, every change versioned and reversible)"], cannot: ["spend money", "change another agent's definition without a recorded decision", "delete history"], weeklyLlmCalls: 14 },
   },
   {
     key: "social",

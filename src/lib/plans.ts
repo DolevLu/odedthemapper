@@ -9,6 +9,19 @@ export const AD_FREE_FEATURE = "חוויה נקייה - בלי פרסומות �
 /** Price of one country, in agorot, and how many AI uses a purchased country includes (in total, not per day). */
 export const COUNTRY_PRICE_CENTS = 4900;
 export const COUNTRY_AI_USES = 3;
+
+/** Trip bundles (2026-11-29, owner gave free hand on packaging): buying several countries in ONE order is cheaper per
+ * country. 1 country 49, 2 countries 79, 3 countries 99 (ILS). More than 3 are bought as separate orders.
+ * Each country keeps its own AI allowance (COUNTRY_AI_USES), so the AI cost per country never grows. */
+export const BUNDLE_MAX = 3;
+export function countryBundlePriceCents(n: number): number {
+  const count = Math.max(1, Math.min(BUNDLE_MAX, Math.round(n)));
+  return count === 1 ? COUNTRY_PRICE_CENTS : count === 2 ? 7900 : 9900;
+}
+export function bundleSavingsCents(n: number): number {
+  const count = Math.max(1, Math.min(BUNDLE_MAX, Math.round(n)));
+  return COUNTRY_PRICE_CENTS * count - countryBundlePriceCents(count);
+}
 /** Country purchases never expire; this is the stored end date. */
 export const COUNTRY_FOREVER = new Date("2099-01-01T00:00:00Z");
 

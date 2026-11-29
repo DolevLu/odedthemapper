@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { agentLlm, createTask, jerusalemDateKey, logEvent, parseJson, recall, remember } from "@/lib/agents/core";
-import { AGENTS, getAgent, type AgentKey } from "@/lib/agents/registry";
+import { AGENTS, COMPANY_START, getAgent, type AgentKey } from "@/lib/agents/registry";
+import { applyPricingChange, getPricing, rollbackPricing, type PricingData } from "@/lib/pricing";
 import { getFunnel } from "@/lib/agents/metrics";
 import { destinationTrends, intelDigest, keywordSuggestions, scanCompetitors } from "@/lib/agents/intel";
 import { baseUrl } from "@/lib/agents/siteChecks";
@@ -155,7 +156,96 @@ const prune: Handler = async ({ taskId }) => {
   return { ok: true, summary: "pruned", result: { runs: runs.count, routine: routine.count, track: track.count } };
 };
 
+/** The CEO's storefront decision loop. The owner gave the agents a free hand over packaging, prices and landing copy
+ * ("whatever brings sales"), so this job may change the live PricingConfig by itself, inside the guardrails in
+ * lib/pricing.ts (price floor and ceiling, max 30% per change, one change per 7 days, bundles must be real discounts).
+ * Every change is a versioned row with a reason, is logged as a decision, and is judged later: if the visit to purchase
+ * rate fell by more than 30% with enough data, it is rolled back automatically. */
+const pricingReview: Handler = async ({ taskId }) => {
+  const cur = await getPricing();
+  const now = new Date();
+  const from = cur.version > 0 ? cur.createdAt : COMPANY_START;
+  const after = await getFunnel(from, now);
+
+  // 1) judge the previous change
+  if (cur.version >= 2 && cur.changedBy !== "owner") {
+    const prevRow = await prisma.pricingConfig.findUnique({ where: { version: cur.version - 1 } });
+    if (prevRow && !cur.reason.startsWith("Rollback")) {
+      const before = await getFunnel(prevRow.createdAt, cur.createdAt);
+      if (before.visitors >= 100 && after.visitors >= 100) {
+        const b = before.conversion.visitToPurchase ?? 0;
+        const a = after.conversion.visitToPurchase ?? 0;
+        const worse = b > 0 && a < b * 0.7;
+        await prisma.agentExperiment.updateMany({ where: { agentKey: "ceo", status: "running", hypothesis: { startsWith: `Storefront v${cur.version}` } }, data: { status: "concluded", endedAt: now, result: JSON.stringify({ before: { visitors: before.visitors, visitToPurchase: b }, after: { visitors: after.visitors, visitToPurchase: a } }), conclusion: worse ? "Visit to purchase fell by more than 30%: rolled back. Correlation is not proof, but the risk was not worth keeping." : "No harm detected and sample large enough: kept. Not claimed as a proven improvement.", decision: worse ? "stop" : "continue" } });
+        if (worse) {
+          const r = await rollbackPricing(cur.version - 1, "visit to purchase rate fell by more than 30% after the last change", "ceo");
+          await logEvent("ceo", "decision", `Rolled the storefront back to v${cur.version - 1}${r.ok ? ` (now v${r.version})` : ""}: conversion fell after the change`, { before: b, after: a }, { taskId });
+          await remember("org", "lesson", "pricing_rollback", { version: cur.version, before: b, after: a }, `task:${taskId}`, 70);
+          return { ok: true, summary: "rolled back" };
+        }
+      }
+    }
+  }
+
+  // 2) enough data to decide anything new?
+  if (after.visitors < 100) {
+    await logEvent("ceo", "observation", `Storefront v${cur.version}: waiting for data (${after.visitors}/100 visitors since it went live). No change.`, undefined, { taskId });
+    return { ok: true, summary: "waiting for data" };
+  }
+
+  const subs = await prisma.subscription.findMany({ where: { status: "active", planKey: "country", grantedByAdmin: false, user: { isAdmin: false }, createdAt: { gte: from } }, select: { destinations: { select: { id: true } } } });
+  const bundleShare = subs.length ? subs.filter((s) => s.destinations.length > 1).length / subs.length : 0;
+  const c2p = after.conversion.checkoutToPurchase;
+  const v2c = after.visitors ? (after.checkouts / after.visitors) * 100 : 0;
+  const d = cur.data;
+  const next: PricingData = JSON.parse(JSON.stringify(d));
+  const round = (cents: number) => Math.round(cents / 100) * 100;
+  const scale = (f: number) => {
+    next.singleCents = round(d.singleCents * f);
+    next.tiers = d.tiers.map((t) => ({ count: t.count, cents: round(t.cents * f) }));
+  };
+  let reason = "";
+  let hypothesis = "";
+
+  if (after.checkouts >= 10 && (c2p ?? 100) < 30) {
+    scale(0.9);
+    reason = `Only ${c2p}% of checkouts become purchases (${after.checkouts} checkouts): price friction. Lowering all prices by about 10%.`;
+    hypothesis = "A 10% lower price raises checkout to purchase conversion";
+  } else if (after.purchases >= 20 && (c2p ?? 0) > 65) {
+    scale(1.1);
+    reason = `${c2p}% of checkouts convert with ${after.purchases} purchases: the price looks low. Testing about 10% higher.`;
+    hypothesis = "A 10% higher price keeps conversion while raising revenue per visitor";
+  } else if (after.purchases >= 15 && bundleShare < 0.1 && d.tiers.length) {
+    next.tiers = d.tiers.map((t) => ({ count: t.count, cents: round(t.cents * 0.92) }));
+    reason = `Only ${Math.round(bundleShare * 100)}% of purchases are bundles: making bundles about 8% cheaper to lift order size.`;
+    hypothesis = "Cheaper bundles raise the share of multi country orders";
+  } else if (after.visitors >= 200 && v2c < 2) {
+    const llm = await agentLlm("ceo", taskId, `Return JSON {"heroA":string,"heroB":string,"heroSub":string,"promo":string,"hypothesis":string} with a NEW Hebrew landing hero for Travi (ILS one-time map per country, bundles of several countries cheaper). Outcome first, a concrete benefit, max 60 characters for heroA and heroB, 200 for heroSub, 140 for promo. Use the tokens {P} (single country price) and {T2}/{T3} (bundle prices) instead of any number with a currency sign. No dash punctuation, use commas. The current hero is: "${cur.data.copy?.he?.heroA ?? "תנחתו כשהכל כבר מתוכנן."} / ${cur.data.copy?.he?.heroB ?? "{P} בלבד."}". Make it clearly different.`, `Only ${v2c.toFixed(1)}% of ${after.visitors} visitors start checkout. Propose a stronger hero.`, { json: true, maxTokens: 500 });
+    const parsed = llm.ok ? parseJson<{ heroA: string; heroB: string; heroSub: string; promo: string; hypothesis?: string }>(llm.text) : null;
+    if (parsed?.heroA) {
+      next.copy = { ...(d.copy ?? {}), he: { heroA: parsed.heroA, heroB: parsed.heroB, heroSub: parsed.heroSub, promo: parsed.promo } };
+      reason = `Only ${v2c.toFixed(1)}% of visitors start checkout (${after.visitors} visitors): testing a new Hebrew hero and promo line.`;
+      hypothesis = parsed.hypothesis ?? "A sharper hero raises visit to checkout";
+    }
+  }
+
+  if (!reason) {
+    await logEvent("ceo", "observation", `Storefront v${cur.version} review: no change needed (checkout to purchase ${c2p ?? "n/a"}%, bundles ${Math.round(bundleShare * 100)}% of purchases)`, undefined, { taskId });
+    return { ok: true, summary: "hold" };
+  }
+  const res = await applyPricingChange(next, reason, "ceo");
+  if (!res.ok) {
+    await logEvent("ceo", "proposal", `Wanted to change the storefront but a guardrail blocked it: ${res.error}`, reason, { taskId });
+    return { ok: true, summary: "blocked by guardrail" };
+  }
+  await prisma.agentExperiment.create({ data: { agentKey: "ceo", hypothesis: `Storefront v${res.version}: ${hypothesis}`, goal: "More sales", method: reason, successMetric: "Visit to purchase and checkout to purchase vs the previous period, judged after at least 100 visitors on each side; auto rollback if visit to purchase falls more than 30%", status: "running" } });
+  await logEvent("ceo", "decision", `Storefront changed to v${res.version}: ${reason}`.slice(0, 190), { next }, { taskId });
+  await remember("org", "decision", "storefront_change", { version: res.version, reason, next }, `task:${taskId}`, 70);
+  return { ok: true, summary: `storefront v${res.version}`, result: { reason } };
+};
+
 export const HANDLERS_EXTRA: Record<string, Handler> = {
+  "ceo.pricing_review": pricingReview,
   "system.prune": prune,
   "growth.competitor_scan": competitorScan,
   "seo.trend_watch": trendWatch,
