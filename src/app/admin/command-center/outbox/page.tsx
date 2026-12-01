@@ -22,7 +22,7 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
     <div className="mx-auto max-w-5xl" dir="rtl">
       <h1 className="mb-2 text-3xl font-extrabold">Outbox: תוכן והודעות שהוכנו</h1>
       <p className="mb-4 text-sm text-neutral-500">
-        הסוכנים מכינים כאן פוסטים, תסריטים והודעות. <b>טיוטה אינה פרסום.</b> פרסום אוטומטי דורש חיבור לפלטפורמה (מפתחות API שלך). אפשר לפרסם ידנית ולסמן כאן &quot;פורסם&quot; עם כתובת הפוסט האמיתית, ואז המעקב מתחיל.
+        אין צורך באישור שלך. הסוכנים מכינים כאן פוסטים והודעות, והמשימות המתוזמנות מפרסמות אותם לבד דרך Chrome (כל עוד המחשב דלוק). <b>טיוטה אינה פרסום:</b> רק פריט עם כתובת אמיתית נחשב מפורסם.
       </p>
       <SubNav />
       <div className="flex flex-col gap-4">
@@ -62,12 +62,6 @@ export default async function OutboxPage({ searchParams }: { searchParams: Promi
               )}
               {o.status === "draft" && (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <form action={async () => { "use server"; await setOutboxStatus(o.id, "approved"); }}>
-                    <button className="rounded-full border border-black/15 px-3 py-1 text-xs font-bold hover:border-[#6D28D9]">אישרתי</button>
-                  </form>
-                  <form action={async () => { "use server"; await setOutboxStatus(o.id, "rejected"); }}>
-                    <button className="rounded-full border border-black/15 px-3 py-1 text-xs font-bold hover:border-red-500">דחיתי</button>
-                  </form>
                   <form
                     action={async (fd: FormData) => {
                       "use server";

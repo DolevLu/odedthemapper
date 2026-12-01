@@ -12,7 +12,7 @@ The owner authorised, in chat on 2026-11-28/29, publishing and outreach through 
 - If Chrome is not connected: log one `blocked` event (`event` action) and stop. Do not retry.
 
 ## 1. Hard rules
-1. Quality over volume. Daily ceilings are enforced by the API (`claim_outbox` returns fewer items when the ceiling is reached): Instagram 1, TikTok 1, Facebook groups 2, DMs 5 Instagram / 3 Facebook / 3 TikTok.
+1. Quality over volume. Daily ceilings are enforced by the API (`claim_outbox` returns fewer items when the ceiling is reached): Instagram 1, TikTok 1, Facebook groups 4, DMs 5 Instagram / 3 Facebook / 3 TikTok.
 2. Never post in a group that is not about travel. The owner's profile is in about 306 groups, most are therapists, beauty and business groups: skip them. Travel groups are the "... For Travelers" and "... לישראלים" groups. One post per group per 7 days. Read the group description/rules first; if promotion is banned, post only the value part with no link.
 3. Honest content only: no invented reviews, stats, testimonials, partners or numbers. Facts about Travi: ILS 49 per country one time, access forever, 3 AI uses per country, Hebrew, map plus day route plus assistant plus phrasebook, works offline. Destinations: see `https://travi.odedthemapper.com/llms.txt`.
 4. Copy style: Hebrew, outcome first (the result of a trip that is already planned), a hook in the first line, one concrete question that invites comments, price only in the call to action. No dash punctuation (no em dash, en dash or hyphen used as a separator): use commas and periods. Brand look for images: white background, black text, purple (#6D28D9) accent.
@@ -30,6 +30,14 @@ The owner authorised, in chat on 2026-11-28/29, publishing and outreach through 
    - **TikTok** (https://www.tiktok.com/upload): upload a video made with ffmpeg from the clips in `marketing/video/clips` or a slideshow built from the post image (`ffmpeg -loop 1 -i post.png -t 7 -vf format=yuv420p out.mp4`), type the caption, post. If the upload flow cannot be completed in 3 attempts, report `blocked` and move on.
 5. Make the deliverable visible in the dashboard: copy the final image/video into `C:\Dolev\Claude OdedTheMapper\public\agent-assets\` (descriptive file name), run `git add public/agent-assets && git commit -m "agent assets" && git push`, and include `"mediaUrl": "/agent-assets/<file>"` and the final caption in the content you report (`outbox_add` for items you created yourself). The "Deliverables" page shows it.
 6. Report each result: `outbox_result` `{"id": "...", "status": "published", "externalUrl": "https://..."}` (a published item REQUIRES a real URL). If a post failed: `{"status": "draft", "note": "why"}` so it returns to the queue.
+
+## 2b. Facebook is the main channel (owner, 2026-12-01: work automatically, no approvals, mainly Facebook)
+- Daily ceiling is now **4 group posts** (API enforced), still max one post per group per 7 days, so growth comes from MORE GROUPS, not from repeating.
+- **Group registry.** `ingest.cjs state` returns `fbGroups.registered` and `fbGroups.notPostedThisWeek`. If fewer than 25 travel groups are registered, spend the first part of the run building it: open `https://www.facebook.com/groups/joins/`, scroll to load the list, filter travel groups (names with טיול, מטיילים, For Travelers, לישראלים, a destination name, backpackers, etc.), and for each new one open its `/about` page, read members and the rules/description, then `intel` `{"agentKey":"community","kind":"fb_group","subject":"<group name>","data":{"url":"https://www.facebook.com/groups/<id>","members":<n>,"promoAllowed":<true|false>,"topic":"<destination or theme>","notes":"<rule that matters>"}}`. `promoAllowed` is false when the text bans promotion, links or ads. Skip groups that are not about travel.
+- The cloud Community agent writes one tailored Hebrew post per registered group (content has `group`, `groupUrl`, `promoAllowed`). Publish exactly that text in that group. If `promoAllowed` is false there is no link and no price.
+- After publishing, report with `outbox_result` and keep `groupUrl` in the content so the one-per-week rule works.
+- Answer every comment on your posts within the run (friendly, short, useful, Hebrew). When someone asks about the app, answer with the real facts and the tracked link only if the group allows links.
+- If Facebook shows a warning, rate limit or checkpoint: stop Facebook for the day, report `blocked`, never retry.
 
 ## 3. Research job (daily): real partner leads
 Goal: find real travel creators and community owners, 3k to 100k followers, Israeli or Hebrew speaking, who post trip content, and who could promote Travi for free access, a code for their audience and commission.

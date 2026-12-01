@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  * shows what is reported through this door, so a draft is never shown as published. Bearer CRON_SECRET. */
 
 /** Daily ceilings per channel: quality over volume, and well inside each platform's rules. */
-const DAILY_LIMIT: Record<string, number> = { instagram: 1, tiktok: 1, facebook_group: 2, instagram_dm: 5, facebook_dm: 3, tiktok_dm: 3 };
+const DAILY_LIMIT: Record<string, number> = { instagram: 1, tiktok: 1, facebook_group: 4, instagram_dm: 5, facebook_dm: 3, tiktok_dm: 3 };
 
 function auth(request: Request) {
   const s = process.env.CRON_SECRET;
@@ -34,7 +34,22 @@ export async function GET(request: Request) {
     prisma.agentOutbox.groupBy({ by: ["channel"], where: { status: "draft" }, _count: { _all: true } }),
     prisma.partnerLead.groupBy({ by: ["status"], _count: { _all: true } }),
   ]);
-  return NextResponse.json({ ok: true, dailyLimit: DAILY_LIMIT, usedToday: usedMap, drafts: Object.fromEntries(drafts.map((d) => [d.channel, d._count._all])), leads: Object.fromEntries(leads.map((l) => [l.status, l._count._all])) });
+  // Facebook group registry (travel groups the owner's profile is in, with rules and when each was last posted to)
+  const regRows = await prisma.intelItem.findMany({ where: { kind: "fb_group" }, orderBy: { createdAt: "desc" }, take: 300 });
+  const seen = new Set<string>();
+  const registry = regRows
+    .filter((r) => !seen.has(r.subject) && seen.add(r.subject))
+    .map((r) => ({ name: r.subject, ...(r.data ? (JSON.parse(r.data) as Record<string, unknown>) : {}) }));
+  const posted = await prisma.agentOutbox.findMany({ where: { channel: "facebook_group", status: { in: ["approved", "published"] }, createdAt: { gte: new Date(Date.now() - 7 * 86400000) } }, select: { content: true } });
+  const recentUrls = new Set(posted.map((p) => { try { return String((JSON.parse(p.content) as { groupUrl?: string }).groupUrl ?? ""); } catch { return ""; } }).filter(Boolean));
+  return NextResponse.json({
+    ok: true,
+    dailyLimit: DAILY_LIMIT,
+    usedToday: usedMap,
+    drafts: Object.fromEntries(drafts.map((d) => [d.channel, d._count._all])),
+    leads: Object.fromEntries(leads.map((l) => [l.status, l._count._all])),
+    fbGroups: { registered: registry.length, notPostedThisWeek: registry.filter((g) => !recentUrls.has(String((g as { url?: string }).url ?? ""))).slice(0, 25) },
+  });
 }
 
 type Body = Record<string, unknown>;

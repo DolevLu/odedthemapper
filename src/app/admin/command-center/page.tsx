@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { AGENTS } from "@/lib/agents/registry";
 import { getFunnel, getGoalProgress } from "@/lib/agents/metrics";
 import { llmCallsToday, LLM_DAILY_BUDGET } from "@/lib/agents/core";
-import { getAgentStats, getDailySeries, getTotals } from "@/lib/agents/stats";
+import { getAgentStats, getDailySeries, getFacebookPanel, getTotals } from "@/lib/agents/stats";
 import { Card, Stat, StatusBadge, SubNav, ago, requireOwner } from "./ui";
 import { RunNowButton } from "./RunNowButton";
 import { GoalRing, LiveFeed, MiniBars, Spark, TrendChart } from "./widgets";
@@ -21,6 +21,7 @@ export default async function CommandCenterPage() {
   const startOfDay = new Date(now);
   startOfDay.setHours(0, 0, 0, 0);
 
+  const fb = await getFacebookPanel();
   const [today, week, goals, series, stats, totals, defs, reviews, events, blocked, llmToday, lastRun, running, latest, showcase] = await Promise.all([
     getFunnel(startOfDay, now),
     getFunnel(new Date(now.getTime() - 7 * 86400000), now),
@@ -169,6 +170,47 @@ export default async function CommandCenterPage() {
           </table>
         </Card>
       </div>
+
+      <Card title="פייסבוק: הערוץ הראשי (רץ לבד, בלי אישורים)" className="mb-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          {[
+            ["פורסמו היום", `${fb.today} / 4`],
+            ["ב-7 ימים", fb.week],
+            ["פוסטים בתור", fb.queue],
+            ["קבוצות מטיילים במאגר", fb.groupsRegistered],
+            ["חשיפה משוערת (חברי קבוצות)", fb.reach.toLocaleString("en-US")],
+          ].map(([l, v]) => (
+            <div key={String(l)} className="rounded-2xl bg-[#F5F1FF] p-3 text-center">
+              <p className="text-2xl font-extrabold text-[#6D28D9]" dir="ltr">
+                {v}
+              </p>
+              <p className="text-[11px] font-bold text-neutral-600">{l}</p>
+            </div>
+          ))}
+        </div>
+        <ul className="mt-3 divide-y divide-black/5 text-sm">
+          {fb.posts.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+              <span className="min-w-0">
+                <b>{p.group || "קבוצה"}</b>
+                {p.members ? <span className="text-xs text-neutral-500"> · {p.members.toLocaleString("en-US")} חברים</span> : null}
+                <span className="block truncate text-xs text-neutral-600" dir="auto">
+                  {p.title}
+                </span>
+              </span>
+              <span className="shrink-0 text-end text-xs">
+                <StatusBadge status={p.status} />
+                {p.url && (
+                  <a href={p.url} target="_blank" rel="noreferrer" className="mt-1 block font-bold text-[#6D28D9]">
+                    לפוסט ↗
+                  </a>
+                )}
+              </span>
+            </li>
+          ))}
+          {fb.posts.length === 0 && <li className="py-2 text-neutral-500">עדיין לא פורסם בפייסבוק.</li>}
+        </ul>
+      </Card>
 
       <Card title="תוצרים אחרונים (תמונות, סרטונים, הודעות, קישורים)" className="mb-5">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

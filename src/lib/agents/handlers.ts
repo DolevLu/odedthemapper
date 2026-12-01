@@ -242,7 +242,35 @@ const contentBatch: Handler = async ({ taskId }) => {
   return { ok: true, summary: `${n} drafts`, result: parsed.drafts };
 };
 
+/** Facebook is the main organic channel: one tailored Hebrew value post per real travel group from the registry
+ * (groups the hands recorded with their rules). Groups that banned promotion get no link and no price. */
+async function groupPosts(taskId: string): Promise<number> {
+  const rows = await prisma.intelItem.findMany({ where: { kind: "fb_group" }, orderBy: { createdAt: "desc" }, take: 300 });
+  const seen = new Set<string>();
+  const groups = rows.filter((r) => !seen.has(r.subject) && seen.add(r.subject)).map((r) => ({ name: r.subject, ...(JSON.parse(r.data ?? "{}") as { url?: string; members?: number; promoAllowed?: boolean; topic?: string }) })).filter((g) => g.url);
+  if (!groups.length) return 0;
+  const recent = await prisma.agentOutbox.findMany({ where: { channel: "facebook_group", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } }, select: { content: true } });
+  const used = new Set(recent.map((r) => { try { return String((JSON.parse(r.content) as { groupUrl?: string }).groupUrl ?? ""); } catch { return ""; } }));
+  const pick = groups.filter((g) => !used.has(String(g.url))).sort((a, b) => (b.members ?? 0) - (a.members ?? 0)).slice(0, 3);
+  let n = 0;
+  for (const g of pick) {
+    const link = `${baseUrl()}/?utm_source=facebook_group&utm_medium=social&utm_campaign=${encodeURIComponent((g.name || "group").slice(0, 24))}`;
+    const llm = await agentLlm("community", taskId, `Return JSON {"title":string,"body":string,"question":string} with ONE helpful Hebrew post for the Facebook group "${g.name}" (topic: ${g.topic ?? "travel"}). Practical value first (3 short concrete tips for travelers to this place), only facts you are sure are true, a final comment-inviting question. ${g.promoAllowed ? "A single soft last line may mention that Travi has a map for it, nothing more." : "NO mention of any product, app, link or price: this group bans promotion."} Write ONLY in Hebrew. No dash punctuation, use commas. Use emoji bullets, never numbered lists.`, "Write the post.", { json: true, maxTokens: 700 });
+    if (!llm.ok) break;
+    const parsed = parseJson<{ title: string; body: string; question: string }>(llm.text);
+    if (!parsed?.body) continue;
+    await prisma.agentOutbox.create({ data: { agentKey: "community", channel: "facebook_group", kind: "post", title: parsed.title.slice(0, 200), content: JSON.stringify({ group: g.name, groupUrl: g.url, promoAllowed: !!g.promoAllowed, title: parsed.title, body: `${parsed.body}${g.promoAllowed ? `\n\n${link}` : ""}\n\n${parsed.question}`, members: g.members }), trackingCode: g.promoAllowed ? link : null } });
+    n++;
+  }
+  return n;
+}
+
 const communityPlan: Handler = async ({ taskId }) => {
+  const tailored = await groupPosts(taskId);
+  if (tailored > 0) {
+    await logEvent("community", "done", `Prepared ${tailored} Facebook posts, each written for a specific real group (not posted yet)`, undefined, { taskId });
+    return { ok: true, summary: `${tailored} group posts` };
+  }
   const campaign = `community-${day()}`;
   const llm = await agentLlm(
     "community",

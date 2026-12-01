@@ -109,3 +109,31 @@ export async function getTotals() {
   ]);
   return { tasksDone, tasksFailed, events, runs: runs._count._all, llmCalls: runs._sum.llmCalls ?? 0, tokens: (runs._sum.tokensIn ?? 0) + (runs._sum.tokensOut ?? 0), outbox, published, leads, deals, exps, mems, intel, bugsOpen, bugsFixed };
 }
+
+/** Facebook is the main organic channel: what went out, what waits, which real groups are registered. */
+export async function getFacebookPanel() {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const week = new Date(Date.now() - 7 * 86400000);
+  const [published, queue, regRows, todayCount] = await Promise.all([
+    prisma.agentOutbox.findMany({ where: { channel: "facebook_group", status: { in: ["published", "approved"] } }, orderBy: { createdAt: "desc" }, take: 20 }),
+    prisma.agentOutbox.count({ where: { channel: "facebook_group", status: "draft" } }),
+    prisma.intelItem.findMany({ where: { kind: "fb_group" }, orderBy: { createdAt: "desc" }, take: 300, select: { subject: true, data: true } }),
+    prisma.agentOutbox.count({ where: { channel: "facebook_group", status: { in: ["published", "approved"] }, createdAt: { gte: start } } }),
+  ]);
+  const seen = new Set<string>();
+  const groups = regRows.filter((r) => !seen.has(r.subject) && seen.add(r.subject)).map((r) => ({ name: r.subject, ...(JSON.parse(r.data ?? "{}") as { url?: string; members?: number; promoAllowed?: boolean }) }));
+  const posts = published.map((o) => {
+    let c: { group?: string; members?: number } = {};
+    try { c = JSON.parse(o.content); } catch {}
+    return { id: o.id, status: o.status, title: o.title ?? "", url: o.externalUrl, group: c.group ?? "", members: c.members ?? 0, at: o.publishedAt ?? o.createdAt };
+  });
+  return {
+    today: todayCount,
+    week: published.filter((o) => (o.publishedAt ?? o.createdAt) >= week).length,
+    queue,
+    groupsRegistered: groups.length,
+    reach: posts.filter((p) => p.status === "published" && p.at >= week).reduce((s, p) => s + p.members, 0),
+    posts: posts.slice(0, 6),
+  };
+}

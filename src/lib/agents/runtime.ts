@@ -18,7 +18,7 @@ const SCHEDULE: Sched[] = [
   { agent: "growth", kind: "growth.leak_analysis", title: "Find the biggest funnel leak", every: "day", afterHour: 7, scores: { sales: 9, revenue: 8, urgency: 7, effort: 3 } },
   { agent: "social", kind: "social.content_batch", title: "Prepare today's content", every: "day", afterHour: 7, scores: { sales: 8, revenue: 7, urgency: 7, effort: 5 } },
   { agent: "developer", kind: "developer.triage", title: "Triage bugs and proposals", every: "day", afterHour: 8, scores: { sales: 6, revenue: 5, urgency: 6, effort: 3 } },
-  { agent: "community", kind: "community.community_plan", title: "Prepare community posts and answers", every: "weekday", days: [0, 2, 4], afterHour: 8, scores: { sales: 6, revenue: 5, urgency: 5, effort: 4 } },
+  { agent: "community", kind: "community.community_plan", title: "Prepare Facebook posts, one per real travel group", every: "day", afterHour: 6, scores: { sales: 6, revenue: 5, urgency: 5, effort: 4 } },
   { agent: "partnerships", kind: "partnerships.partner_plan", title: "Partner outreach plan", every: "weekday", days: [1], afterHour: 8, scores: { sales: 7, revenue: 6, urgency: 5, effort: 5 } },
   { agent: "seo", kind: "seo.seo_audit", title: "Technical SEO audit", every: "weekday", days: [2], afterHour: 8, scores: { sales: 6, revenue: 6, urgency: 5, effort: 3 } },
   { agent: "seo", kind: "seo.keyword_plan", title: "Keyword and article plan", every: "weekday", days: [3], afterHour: 8, scores: { sales: 5, revenue: 5, urgency: 4, effort: 5 } },
