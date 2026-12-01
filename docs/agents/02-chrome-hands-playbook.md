@@ -12,6 +12,7 @@ The owner authorised, in chat on 2026-11-28/29, publishing and outreach through 
 - If Chrome is not connected: log one `blocked` event (`event` action) and stop. Do not retry.
 
 ## 1. Hard rules
+0. **INSTAGRAM POSTING IS STOPPED (owner, 2026-12-01).** Never post, story or reel on Instagram. The API ceiling for `instagram` is 0. Instagram is used only for the research and DM jobs (sections 3 and 4) unless the owner says otherwise.
 1. Quality over volume. Daily ceilings are enforced by the API (`claim_outbox` returns fewer items when the ceiling is reached): Instagram 1, TikTok 1, Facebook groups 4, DMs 5 Instagram / 3 Facebook / 3 TikTok.
 2. Never post in a group that is not about travel. The owner's profile is in about 306 groups, most are therapists, beauty and business groups: skip them. Travel groups are the "... For Travelers" and "... לישראלים" groups. One post per group per 7 days. Read the group description/rules first; if promotion is banned, post only the value part with no link.
 3. Honest content only: no invented reviews, stats, testimonials, partners or numbers. Facts about Travi: ILS 49 per country one time, access forever, 3 AI uses per country, Hebrew, map plus day route plus assistant plus phrasebook, works offline. Destinations: see `https://travi.odedthemapper.com/llms.txt`.

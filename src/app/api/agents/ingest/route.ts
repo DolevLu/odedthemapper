@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  * shows what is reported through this door, so a draft is never shown as published. Bearer CRON_SECRET. */
 
 /** Daily ceilings per channel: quality over volume, and well inside each platform's rules. */
-const DAILY_LIMIT: Record<string, number> = { instagram: 1, tiktok: 1, facebook_group: 4, instagram_dm: 5, facebook_dm: 3, tiktok_dm: 3 };
+const DAILY_LIMIT: Record<string, number> = { instagram: 0 /* owner stopped Instagram posting 2026-12-01 */, tiktok: 1, facebook_group: 4, instagram_dm: 5, facebook_dm: 3, tiktok_dm: 3 };
 
 function auth(request: Request) {
   const s = process.env.CRON_SECRET;

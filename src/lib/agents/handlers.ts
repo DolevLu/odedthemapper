@@ -216,7 +216,7 @@ const contentBatch: Handler = async ({ taskId }) => {
   const llm = await agentLlm(
     "social",
     taskId,
-    `Return JSON {"drafts":[{"channel":"instagram|tiktok|facebook_group|linkedin","kind":"reel_script|carousel|post","hook","body","cta","hashtags":[string],"visual_brief","experiment_variable","variant"}]} with exactly 3 original drafts for today, each on a different channel, Hebrew. Show the DESIRED OUTCOME (arriving at the destination with everything planned, no tab chaos), not the product. Hook in the first line, invite comments with a concrete question, mention the one-time price ILS 49 per country only in the call to action. Brand look: white background, black text, purple accent. No invented stats or testimonials. No dash punctuation, use commas.\nWhat we know so far:\n${mem}`,
+    `Return JSON {"drafts":[{"channel":"tiktok|facebook_group|linkedin","kind":"reel_script|carousel|post","hook","body","cta","hashtags":[string],"visual_brief","experiment_variable","variant"}]} with exactly 3 original drafts for today, each on a different channel, Hebrew. Show the DESIRED OUTCOME (arriving at the destination with everything planned, no tab chaos), not the product. Hook in the first line, invite comments with a concrete question, mention the one-time price ILS 49 per country only in the call to action. Brand look: white background, black text, purple accent. No invented stats or testimonials. No dash punctuation, use commas.\nWhat we know so far:\n${mem}`,
     "Prepare today's content.",
     { json: true, maxTokens: 2400 }
   );
